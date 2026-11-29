@@ -23,6 +23,7 @@ import time
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from assistant.config import TECH_GAME_INTERESTS
 from assistant.llm import ChatReply, ScriptedClient, ToolCall
 
 KST = ZoneInfo("Asia/Seoul")
@@ -290,10 +291,15 @@ def _key(claim: str, data: dict) -> str | None:
 def demo_settings(settings: dict) -> dict:
     """Default settings with the demo's fictional official domains and topic queries."""
     out = json.loads(json.dumps(settings))
+    # The fictional data is about tech events and games.
+    out["interests"] = json.loads(json.dumps(TECH_GAME_INTERESTS))
     for interest in out["interests"]:
         interest["official_domains"] = DEMO_DOMAINS.get(interest["id"], []) + interest["official_domains"]
         interest["queries"] = (["game showcase release date announced"] if interest["id"] == "game"
                                else ["tech event date announced"])
     out["budget"]["recheck_hours"] = 0   # the demo rechecks scheduled events on every run
+    # The scripted demo answers predate harness v3 (no evidence_quote); keep the demo as written.
+    out["harness"] = {"v3": False, "block_self_citation": False}
+    out["budget"]["max_candidates_per_run"] = 10   # the demo data has new candidates plus rechecks
     out["onboarded"] = True
     return out

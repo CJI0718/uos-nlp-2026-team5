@@ -37,11 +37,20 @@ Emit = Callable[..., None]
 
 
 def fill_query(template: str, today: str) -> str:
-    """Fill {month} {next_month} {year} {next_year} with English month names."""
+    """Fill a search template for the coming weeks.
+
+    {month} {next_month} {month_after}: English month names (this, next, the one after);
+    {month_ko} {next_month_ko} {month_after_ko}: '11월', '12월', '1월';
+    {year} {next_year}; {next_month_year} {month_after_year}: the year of that month.
+    """
     d = date.fromisoformat(today)
     nxt = (d.replace(day=1) + timedelta(days=32)).replace(day=1)
+    after = (nxt + timedelta(days=32)).replace(day=1)
     return template.format(month=d.strftime("%B"), next_month=nxt.strftime("%B"),
-                           year=d.year, next_year=d.year + 1)
+                           month_after=after.strftime("%B"), month_ko=f"{d.month}월",
+                           next_month_ko=f"{nxt.month}월", month_after_ko=f"{after.month}월",
+                           year=d.year, next_year=d.year + 1,
+                           next_month_year=nxt.year, month_after_year=after.year)
 
 
 MAX_KEYWORDS = 8

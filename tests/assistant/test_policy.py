@@ -186,3 +186,16 @@ def test_refuted_without_an_official_date_is_tracked():
            distortion_type="forecast_as_fact")
     d = _decide(v, claimed_start="2026-12-02")
     assert d.status == "tracking" and d.reasons == ["OFFICIAL_DATE_UNKNOWN"]
+
+
+def test_korean_public_hosts_count_as_official_for_jobs_and_hackathons():
+    from assistant.config import DEFAULT_INTERESTS
+    from assistant.policy import is_official
+    domains = {i["id"]: i["official_domains"] for i in DEFAULT_INTERESTS}
+    assert is_official("https://mediahub.seoul.go.kr/archives/2020094", domains["hackathon"])
+    assert is_official("https://www.scnu.ac.kr/scnuai/na/ntt/selectNttInfo.do", domains["hackathon"])
+    assert is_official("https://www.moel.go.kr/news/notice/noticeView.do", domains["jobs"])
+    assert not is_official("https://ulsanstartuphub.kr/program", domains["hackathon"])
+    assert not is_official("https://blog.naver.com/x/1", domains["jobs"])
+    assert not is_official("https://www.seoul.go.kr.example.com/x", domains["jobs"])
+

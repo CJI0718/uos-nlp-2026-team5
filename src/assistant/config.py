@@ -17,7 +17,8 @@ from task_a.web import load_env_file
 #: Keys the app may take from a .env file. Nothing else is imported.
 SECRET_KEYS = ("MISTRAL_API_KEY", "TAVILY_API_KEY")
 
-DEFAULT_INTERESTS = [
+#: The first interest set (2026-11-24). The fictional demo data is built on it.
+TECH_GAME_INTERESTS = [
     {
         "id": "tech",
         "name": "테크 행사·신제품 발표",
@@ -50,31 +51,89 @@ DEFAULT_INTERESTS = [
     },
 ]
 
+#: The user's interests for the live assistant (2026-11-29): jobs, hackathons, new devices.
+#: Official domains are where the app accepts an announcement as the primary source.
+DEFAULT_INTERESTS = [
+    {
+        "id": "jobs",
+        "name": "취업·자격시험",
+        "enabled": True,
+        # Aimed at the next two months: announcements for them are what a calendar needs now.
+        "queries": [
+            "토익 정기시험 일정 {next_month_year}년 {next_month_ko} 접수 마감",
+            "{next_year}년 국가기술자격 시험일정 1회 원서접수",
+            "{next_month_year}년 {next_month_ko} 공채 서류 마감 채용 일정",
+            "토익스피킹 {month_after_year}년 {month_after_ko} 시험 일정",
+            "{next_month_year}년 {next_month_ko} 채용박람회 개최",
+        ],
+        "keywords": [],
+        # go.kr / ac.kr: a government body or university announcing its own exam or programme.
+        "official_domains": ["exam.toeic.co.kr", "toeic.co.kr", "toeicswt.co.kr", "q-net.or.kr",
+                             "gongmuwon.gosi.kr", "go.kr", "ac.kr"],
+    },
+    {
+        "id": "hackathon",
+        "name": "해커톤·공모전",
+        "enabled": True,
+        "queries": [
+            "해커톤 {next_month_year}년 {next_month_ko} 본선 일정",
+            "해커톤 {month_after_year}년 {month_after_ko} 개최 참가자 모집",
+            "MLH hackathon {month_after} {month_after_year} dates",
+            "hackathon {next_month} {next_month_year} dates registration",
+            "아이디어톤 {next_month_year}년 {next_month_ko} 결선",
+        ],
+        "keywords": [],
+        # Organiser pages: league and event platforms, and the government bodies and
+        # universities that host hackathons in Korea (go.kr, ac.kr).
+        "official_domains": ["mlh.io", "devpost.com", "luma.com", "lu.ma", "go.kr", "ac.kr"],
+    },
+    {
+        "id": "devices",
+        "name": "새 전자기기",
+        "enabled": True,
+        "queries": [
+            "CES {next_year} schedule keynote date",
+            "CES {next_year} 삼성 LG 전시 일정",
+            "Galaxy Unpacked {next_year} date announced",
+            "{next_month_year}년 {next_month_ko} 신제품 출시일 공식 발표",
+            "launch event {month_after} {month_after_year} date announced smartphone laptop",
+        ],
+        "keywords": [],
+        "official_domains": ["ces.tech", "samsung.com", "news.samsung.com", "apple.com", "lg.com",
+                             "google.com", "blog.google"],
+    },
+]
+
 DEFAULTS: dict = {
     "onboarded": False,     # the first-run interest picker has been shown
     "interests": DEFAULT_INTERESTS,
     "llm": {
         "provider": "mistral",
         "base_url": "https://api.mistral.ai/v1",
-        "model": "mistral-small-latest",
+        # The model of the Task A experiments, served on the Mistral API (same key).
+        "model": "deepseek-v4-1-flash-1017",
         "api_key_env": "MISTRAL_API_KEY",
-        # USD per 1M tokens. List prices read on 2026-11-24; check before relying on cost figures.
-        "price_input": 0.15,
-        "price_cached_input": 0.015,
-        "price_output": 0.60,
+        # USD per 1M tokens, Mistral price list read on 2026-11-29; check before relying on costs.
+        "price_input": 0.30,
+        "price_cached_input": 0.007,
+        "price_output": 1.20,
         "timeout_s": 60,
     },
     "budget": {
         "daily_cost_usd": 1.00,
         "daily_searches": 100,
-        "max_candidates_per_run": 10,
-        "queries_per_interest": 3,
-        "recent_days": 21,             # discovery searches only recent coverage
-        "max_tool_calls": 12,
-        "max_external_calls": 6,
-        "max_llm_turns": 10,
+        "max_candidates_per_run": 9,   # shared across interests in turn
+        "queries_per_interest": 5,
+        "recent_days": 45,             # discovery searches only recent coverage
+        # The harness-v3 checks need room: the calendar experiment used 8-14 turns per event.
+        "max_tool_calls": 24,
+        "max_external_calls": 12,
+        "max_llm_turns": 24,
         "recheck_hours": 72,           # scheduled events are verified again this often
     },
+    # Task A harness options for verification. v3: verbatim quote check, forecast rule,
+    # in-page search. block_self_citation: the claim's own post is not its proof.
+    "harness": {"v3": True, "block_self_citation": True},
     "schedule": {
         "enabled": False,      # demo use; turn on in Settings
         "daily_at": "09:00",   # local time of the machine

@@ -225,3 +225,16 @@ def test_a_failing_model_call_skips_only_that_candidate(tmp_path, monkeypatch):
                      lambda s: demo.DemoWeb(data), mode="demo")
     run = db.get_run(ctx.connect(), run_now(ctx))
     assert run["status"] == "ok" and "오류 1" in run["summary"] and "자동 등록 1" in run["summary"]
+
+
+def test_candidates_are_taken_from_each_interest_in_turn():
+    from assistant.pipeline import interleave
+    assert interleave([["j1", "j2", "j3"], ["h1"], ["d1", "d2"]]) == ["j1", "h1", "d1", "j2", "d2", "j3"]
+    assert interleave([]) == []
+
+
+def test_queries_can_aim_at_the_next_two_months_in_korean():
+    from assistant.discover import fill_query
+    q = fill_query("{next_month_year}년 {next_month_ko}, {month_after_year}년 {month_after_ko} {month_after}",
+                   "2026-11-29")
+    assert q == "2026년 12월, 2027년 1월 January"

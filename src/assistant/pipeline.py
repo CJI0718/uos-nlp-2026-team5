@@ -149,6 +149,7 @@ _STATUS_KO = {"auto_added": "자동 등록", "pending_approval": "승인 대기"
 
 def _environment(ctx: AppContext, settings: dict, web, run_id: int, client) -> AgentEnvironment:
     caps = settings["budget"]
+    harness = settings.get("harness") or {}
     return AgentEnvironment(
         claims_path=None, allow_user_claims=True, arm="C2", web_provider=web, web_only=True,
         gate="provenance", provenance_mode="auto", show_provenance=True, tokenizer="bigram",
@@ -156,18 +157,30 @@ def _environment(ctx: AppContext, settings: dict, web, run_id: int, client) -> A
         cache_path=None, max_tool_calls=caps["max_tool_calls"],
         max_external_calls=caps["max_external_calls"], run_id=f"assistant-{run_id}",
         model_id=f"assistant+{getattr(client, 'model', 'unknown')}", data_version="assistant-v1",
-        prompt_version="assistant-v1")
+        prompt_version="assistant-v2",
+        # The harness of the experiments: verbatim quote check, forecast rule, in-page search,
+        # and the post a claim came from may be read but not cited as its proof.
+        harness_v3=bool(harness.get("v3")), block_self_citation=bool(harness.get("block_self_citation")))
 
 
 def _discover(settings, web, client, budget, today, emit) -> list[Candidate]:
-    caps, out = settings["budget"], []
+    caps, groups = settings["budget"], []
     for interest in settings["interests"]:
         if not interest.get("enabled", True):
             continue
         results = search_interest(web, interest, budget, emit, caps["queries_per_interest"], today,
                                   caps.get("recent_days", 21))
-        out += extract_candidates(client, budget, interest, results, today,
-                                  caps["max_candidates_per_run"], emit)
+        groups.append(extract_candidates(client, budget, interest, results, today,
+                                         caps["max_candidates_per_run"], emit))
+    return interleave(groups)
+
+
+def interleave(groups: list[list]) -> list:
+    """One candidate from each interest in turn, so the per-run cap is shared
+    instead of the first interest taking every slot."""
+    out = []
+    for i in range(max((len(g) for g in groups), default=0)):
+        out += [g[i] for g in groups if i < len(g)]
     return out
 
 
