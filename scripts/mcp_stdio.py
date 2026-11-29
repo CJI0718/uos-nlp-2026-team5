@@ -69,7 +69,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         help="--claims 파일을 읽지 않는다(--allow-user-claims와 함께)")
     parser.add_argument("--hide-provenance", action="store_true",
                         help="검색·열람 결과에서 출처유형·출처군 표시를 뺀다 (실험 조건용)")
-    return parser.parse_args(argv)
+    parser.add_argument("--plain", action="store_true",
+                        help="하네스 없는 기준선(C2P): web_search·fetch_page·submit_answer만 제공 (--start-claim 필요)")
+    parser.add_argument("--start-claim", default=None,
+                        help="서버를 시작하면서 이 claim_id의 에피소드를 연다 (주장은 에이전트 프롬프트로 준다)")
+    args = parser.parse_args(argv)
+    if args.plain and not args.start_claim:
+        parser.error("--plain에는 --start-claim이 필요합니다.")
+    return args
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -101,7 +108,9 @@ def main(argv: list[str] | None = None) -> int:
         block_self_citation=args.block_self_citation,
         harness_v3=args.harness_v3,
     )
-    MCPStdioServer(env).serve_forever()
+    if args.start_claim:
+        env.start_episode(args.start_claim)
+    MCPStdioServer(env, plain=args.plain).serve_forever()
     return 0
 
 

@@ -334,34 +334,50 @@ PLAIN_TOOLS = [
 ]
 
 
+def plain_user_prompt(claim: dict) -> str:
+    return PLAIN_USER.format(claim=json.dumps(claim, ensure_ascii=False, indent=2))
+
+
+def plain_tool(env, name: str, args: dict) -> dict:
+    """One call of the plain baseline's three tools on the server environment.
+
+    Shared by the API loop below and the MCP server's plain mode (Claude Code),
+    so both baselines get the same tools and the same protocol. Raises
+    ValueError/TypeError/KeyError for a bad call; the caller reports it.
+    """
+    if name == "web_search":
+        res = env.call_tool("search_web", {"query": str(args.get("query") or "")})
+        return {"status": res.get("status"), "results": res.get("observation")}
+    if name == "fetch_page":
+        url = str(args.get("url") or "")
+        res = env.call_tool("fetch_url", {"url": url})
+        doc = env.registry.fetched.get(url)
+        if res.get("status") == "ok" and doc:
+            return {"status": "ok", "url": url, "published_at": doc.get("published_at"),
+                    "text": doc["text"][:PLAIN_PAGE_CHARS]}
+        return {"status": res.get("status"), "observation": res.get("observation")}
+    if name == "submit_answer":
+        return env.call_tool("finish_verification", {
+            "verdict": args.get("verdict"), "justification": args.get("justification"),
+            "cited_evidence_ids": [str(u) for u in args.get("cited_sources") or []],
+            "correction": args.get("correction"), "abstain": False,
+            "stop_reason": "submitted"})
+    raise KeyError(f"없는 도구: {name}")
+
+
 def _plain_call(env, call, out: EpisodeOutcome) -> dict:
     args = call.arguments
     if "__invalid_json__" in args:
         out.invalid_tool_calls += 1
         return {"status": "invalid_input", "observation": "도구 인자가 올바른 JSON이 아닙니다."}
     try:
-        if call.name == "web_search":
-            res = env.call_tool("search_web", {"query": str(args.get("query") or "")})
-            return {"status": res.get("status"), "results": res.get("observation")}
-        if call.name == "fetch_page":
-            url = str(args.get("url") or "")
-            res = env.call_tool("fetch_url", {"url": url})
-            doc = env.registry.fetched.get(url)
-            if res.get("status") == "ok" and doc:
-                return {"status": "ok", "url": url, "published_at": doc.get("published_at"),
-                        "text": doc["text"][:PLAIN_PAGE_CHARS]}
-            return {"status": res.get("status"), "observation": res.get("observation")}
-        if call.name == "submit_answer":
-            return env.call_tool("finish_verification", {
-                "verdict": args.get("verdict"), "justification": args.get("justification"),
-                "cited_evidence_ids": [str(u) for u in args.get("cited_sources") or []],
-                "correction": args.get("correction"), "abstain": False,
-                "stop_reason": "submitted"})
-    except (ValueError, TypeError, KeyError) as exc:
+        return plain_tool(env, call.name, args)
+    except KeyError as exc:
+        out.invalid_tool_calls += 1
+        return {"status": "invalid_input", "observation": str(exc.args[0] if exc.args else exc)}
+    except (ValueError, TypeError) as exc:
         out.invalid_tool_calls += 1
         return {"status": "invalid_input", "observation": str(exc)}
-    out.invalid_tool_calls += 1
-    return {"status": "invalid_input", "observation": f"없는 도구: {call.name}"}
 
 
 def run_plain_episode(env, client: ChatClient, claim_id: str, *, price: Price, budget: Budget,
@@ -372,8 +388,7 @@ def run_plain_episode(env, client: ChatClient, claim_id: str, *, price: Price, b
     payload = env.start_episode(claim_id)
     messages: list[dict] = [
         {"role": "system", "content": PLAIN_SYSTEM},
-        {"role": "user", "content": PLAIN_USER.format(
-            claim=json.dumps(payload["claim"], ensure_ascii=False, indent=2))},
+        {"role": "user", "content": plain_user_prompt(payload["claim"])},
     ]
     out = EpisodeOutcome(claim_id=claim_id, arm="C2P", execution_status=ExecutionStatus.OK.value)
     try:

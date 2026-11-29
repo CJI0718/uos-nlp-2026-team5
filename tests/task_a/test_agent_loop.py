@@ -276,3 +276,73 @@ def test_no_skill_prompt_keeps_only_the_plain_instructions():
     assert bare.endswith(HARNESS_NOTE) and "not_enough_evidence" in bare
     assert "Step 1.5" not in bare and skill_body()[:200] not in bare
     assert "Step 1.5" in system_prompt()
+
+
+class _PlainWeb:
+    def search(self, query, top_k=5, end_date=None, start_date=None):
+        return [{"url": "https://www.bok.or.kr/x", "title": "기준금리", "snippet": "2.50"}]
+
+    def fetch(self, url):
+        return {"text": "2025 05월 29일 2.50 2025 02월 25일 2.75", "title": "추이", "fetched_url": url}
+
+
+def _plain_server(tmp_path, block_self_citation=False):
+    from task_a.mcp_server import MCPStdioServer
+    claim = Claim(**{**CLAIM.to_dict(), "source_url": "https://blog.example/post"})
+    claims = tmp_path / "claims.jsonl"
+    write_jsonl(claims, [claim.to_dict()])
+    env = AgentEnvironment(claims_path=claims, out_path=tmp_path / "run.jsonl", arm="C2",
+                           web_provider=_PlainWeb(), web_only=True, tokenizer="bigram",
+                           block_self_citation=block_self_citation)
+    env.start_episode("FC900")
+    return MCPStdioServer(env, plain=True)
+
+
+def _rpc(server, name, args, i=1):
+    out = server.handle_request({"jsonrpc": "2.0", "id": i, "method": "tools/call",
+                                 "params": {"name": name, "arguments": args}})
+    return json.loads(out["result"]["content"][0]["text"])
+
+
+def test_mcp_plain_mode_serves_only_the_baseline_tools(tmp_path):
+    server = _plain_server(tmp_path)
+    tools = server.handle_request({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})["result"]["tools"]
+    assert {t["name"] for t in tools} == {"web_search", "fetch_page", "submit_answer"}
+    assert "uos" not in json.dumps(_rpc(server, "web_search", {"query": "기준금리"}))
+    page = _rpc(server, "fetch_page", {"url": "https://www.bok.or.kr/x"})
+    assert page["status"] == "ok" and "2.75" in page["text"]
+    assert _rpc(server, "finish_verification", {"verdict": "refuted"})["status"] == "invalid_input"
+    done = _rpc(server, "submit_answer", {"verdict": "refuted", "justification": "0.25%p",
+                                          "cited_sources": ["https://www.bok.or.kr/x"]})
+    assert done["status"] == "finished"
+    row = json.loads((tmp_path / "run.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert [e["tool"] for e in row["result"]["events"]] == ["search_web", "fetch_url"]
+
+
+def test_mcp_plain_mode_can_refuse_the_claims_own_post(tmp_path):
+    server = _plain_server(tmp_path, block_self_citation=True)
+    refused = _rpc(server, "submit_answer", {"verdict": "supported", "justification": "글에 있음",
+                                             "cited_sources": ["https://blog.example/post"]})
+    assert refused["status"] == "invalid_input" and "인용할 수 없습니다" in refused["observation"]
+    assert server.env.active is not None              # the agent may resubmit
+
+
+def test_claude_plain_command_has_no_skill_and_gives_the_claim(tmp_path):
+    mod = _runner()
+    args = mod.parse_args(["run", "--backend", "claude", "--model", "haiku", "--exp-id", "t",
+                           "--block-self-citation", "--harness-v3"])
+    cid = mod.read_jsonl(mod.CLAIMS)[0]["claim_id"]
+    cmd, prompt = mod.claude_command(args, "C2P", cid, tmp_path, "x")
+    server = json.loads(cmd[cmd.index("--mcp-config") + 1])["mcpServers"][mod.SERVER]["args"]
+    assert "--plain" in server and server[server.index("--start-claim") + 1] == cid
+    assert "--web-only" in server and "--harness-v3" not in server
+    assert "--block-self-citation" not in server       # C2P needs its own flag
+    assert "Fact-Check" not in cmd[cmd.index("--append-system-prompt") + 1]
+    assert "주장 정보" in prompt and f'"claim_id": "{cid}"' in prompt
+    args_plain = mod.parse_args(["run", "--backend", "claude", "--exp-id", "t",
+                                 "--block-self-citation-plain"])
+    cmd, _ = mod.claude_command(args_plain, "C2P", cid, tmp_path, "x")
+    assert "--block-self-citation" in json.loads(cmd[cmd.index("--mcp-config") + 1])["mcpServers"][mod.SERVER]["args"]
+    harness, hprompt = mod.claude_command(args, "C2W", cid, tmp_path, "x")
+    assert "--plain" not in harness[harness.index("--mcp-config") + 1]
+    assert "start_episode" in hprompt

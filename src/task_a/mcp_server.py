@@ -725,10 +725,34 @@ class AgentEnvironment:
 
 
 class MCPStdioServer:
-    """Minimal JSON-RPC 2.0 MCP server over stdin/stdout."""
+    """Minimal JSON-RPC 2.0 MCP server over stdin/stdout.
 
-    def __init__(self, env: AgentEnvironment) -> None:
+    `plain=True` serves the no-harness baseline (C2P) to an MCP agent such as
+    Claude Code: only web_search, fetch_page and submit_answer, the same tools
+    and protocol as `agent_loop.run_plain_episode`. The episode must already be
+    started (the claim is given in the agent's prompt).
+    """
+
+    def __init__(self, env: AgentEnvironment, *, plain: bool = False) -> None:
         self.env = env
+        self.plain = plain
+
+    def _plain_tools(self) -> list[dict]:
+        from task_a.agent_loop import PLAIN_TOOLS
+        return [{"name": t["function"]["name"], "description": t["function"]["description"],
+                 "inputSchema": t["function"]["parameters"]} for t in PLAIN_TOOLS]
+
+    def _plain_call(self, name: str, args: dict) -> dict:
+        from task_a.agent_loop import plain_tool
+        if self.env.active is None:
+            return {"status": ToolStatus.INVALID_INPUT.value, "observation": "진행 중인 검증이 없습니다."}
+        try:
+            return plain_tool(self.env, name, args)
+        except KeyError as exc:
+            return {"status": ToolStatus.INVALID_INPUT.value,
+                    "observation": str(exc.args[0] if exc.args else exc)}
+        except (ValueError, TypeError) as exc:
+            return {"status": ToolStatus.INVALID_INPUT.value, "observation": str(exc)}
 
     def handle_request(self, request: dict[str, Any]) -> dict[str, Any] | None:
         method = request.get("method", "")
@@ -746,11 +770,13 @@ class MCPStdioServer:
                     "serverInfo": {"name": "uos-nlp-team5-factcheck-mcp", "version": "0.1.0"},
                 }
             elif method == "tools/list":
-                result = {"tools": self.env.mcp_tools()}
+                result = {"tools": self._plain_tools() if self.plain else self.env.mcp_tools()}
             elif method == "tools/call":
                 tool_name = params.get("name", "")
                 args = params.get("arguments") or {}
-                if tool_name == "list_claims":
+                if self.plain:
+                    payload = self._plain_call(tool_name, args)
+                elif tool_name == "list_claims":
                     payload = self.env.list_claims(
                         limit=args.get("limit"),
                         only_pending=bool(args.get("only_pending", False)),

@@ -207,11 +207,16 @@ def make_env(args, arm: str, worker: int, web, shared_cache) -> AgentEnvironment
         max_tool_calls=args.max_tool_calls, max_external_calls=args.max_external_calls,
         code_commit=current_commit(ROOT), prompt_version=args.prompt_version,
         gate=args.gate, data_version=args.data_version,
-        block_self_citation=args.block_self_citation and arm != "C2P",
+        block_self_citation=self_citation_blocked(args, arm),
         harness_v3=args.harness_v3 and arm != "C2P")
     if web_arm and shared_cache is not None:
         env.backend.cache = shared_cache
     return env
+
+
+def self_citation_blocked(args, arm: str) -> bool:
+    """--block-self-citation covers the harness arms; C2P only with --block-self-citation-plain."""
+    return args.block_self_citation_plain if arm == "C2P" else args.block_self_citation
 
 
 def run_openai(args, arm: str, claim_ids: list[str], budget: Budget, tavily: TavilyCounter) -> list[dict]:
@@ -306,16 +311,20 @@ def run_openai(args, arm: str, claim_ids: list[str], budget: Budget, tavily: Tav
 
 def claude_command(args, arm: str, claim_id: str, base: Path, cli_version: str) -> tuple[list[str], str]:
     from make_agent_workspace import PROMPT_TEMPLATE
+    from task_a.agent_loop import PLAIN_SYSTEM, plain_user_prompt
     from task_a.skill import skill_body
 
+    plain = arm == "C2P"
     server_args = [
         "run", "--project", str(ROOT), "python", str(ROOT / "scripts/mcp_stdio.py"),
+        "--claims", str(CLAIMS),
         "--arm", SERVER_ARM[arm], "--run-id", f"{args.exp_id}-{arm}",
         "--model-id", f"claude-code-{cli_version}+{args.model}",
         "--prompt-version", args.prompt_version, "--data-version", args.data_version,
         "--gate", args.gate,
-        *(["--block-self-citation"] if args.block_self_citation else []),
-        *(["--harness-v3"] if args.harness_v3 else []),
+        *(["--block-self-citation"] if self_citation_blocked(args, arm) else []),
+        *(["--harness-v3"] if args.harness_v3 and not plain else []),
+        *(["--plain", "--start-claim", claim_id] if plain else []),
         "--out", str(base / "server" / f"{claim_id}.run.jsonl"),
         "--missions-dir", str(base / "missions" / claim_id),
         "--max-tool-calls", str(args.max_tool_calls),
@@ -323,18 +332,25 @@ def claude_command(args, arm: str, claim_id: str, base: Path, cli_version: str) 
     ]
     if arm in ("C1", "C2"):
         server_args += ["--corpus", str(CORPUS)]
-    if arm in ("C2", "C2W"):
+    if arm in ("C2", "C2W", "C2P"):
         server_args += ["--live-web", "--web-provider", "tavily",
                         "--cache", str(base / "tool_cache.jsonl")]
-    if arm == "C2W":
+    if arm in ("C2W", "C2P"):
         server_args += ["--web-only"]
     mcp = {"mcpServers": {SERVER: {"command": "uv", "args": server_args}}}
-    skill = skill_body(args.skill) if args.skill else skill_body()
+    if plain:
+        # The same instructions the API baseline gets; the claim is in the prompt.
+        from task_a.schema import Claim
+        row = next(c for c in read_jsonl(CLAIMS) if c["claim_id"] == claim_id)
+        skill, prompt = PLAIN_SYSTEM, plain_user_prompt(Claim.from_dict(row).to_dict())
+    else:
+        skill = skill_body(args.skill) if args.skill else skill_body()
+        prompt = PROMPT_TEMPLATE.format(claim_id=claim_id)
     cmd = ["claude", "-p", "--model", args.model, "--output-format", "stream-json", "--verbose",
            "--no-session-persistence", "--setting-sources", "project", "--disable-slash-commands",
            "--strict-mcp-config", "--tools", "", "--mcp-config", json.dumps(mcp, ensure_ascii=False),
            "--allowedTools", f"mcp__{SERVER}", "--append-system-prompt", skill]
-    return cmd, PROMPT_TEMPLATE.format(claim_id=claim_id)
+    return cmd, prompt
 
 
 def usage_limited(final: dict) -> bool:
@@ -357,7 +373,7 @@ def run_claude(args, arm: str, claim_ids: list[str], budget: Budget, tavily: Tav
     def one(cid: str) -> dict | None:
         if stop.is_set():
             return None
-        if arm in ("C2", "C2W") and tavily.remaining() < args.max_external_calls:
+        if arm in ("C2", "C2W", "C2P") and tavily.remaining() < args.max_external_calls:
             stop.set()
             return None
         if budget.remaining() < args.min_episode_budget:
@@ -674,6 +690,8 @@ def parse_args(argv=None):
     p.add_argument("--work-root", default=str(Path.home() / "agent-runs"))
     p.add_argument("--block-self-citation", action="store_true",
                    help="하네스 조건에서 주장이 나온 글을 근거로 인용하지 못하게 함(C2P에는 적용하지 않음)")
+    p.add_argument("--block-self-citation-plain", action="store_true",
+                   help="하네스 없는 조건(C2P)에서도 주장이 나온 글을 근거로 인용하지 못하게 함")
     p.add_argument("--harness-v3", action="store_true",
                    help="exp-011 분석으로 넣은 개선: find_in_page, 반복 검색·열람 재사용, "
                         "인용문 대조·예측 주장 게이트(C2P에는 적용하지 않음)")
@@ -733,8 +751,6 @@ def main(argv=None) -> int:
                   f"TAVILY 설정됨: {bool(os.environ.get('TAVILY_API_KEY'))}", file=sys.stderr)
         return 0
 
-    if "C2P" in arms and args.backend != "openai":
-        raise SystemExit("C2P(하네스 없는 기본 웹 에이전트)는 --backend openai에서만 돌립니다.")
     runner = run_openai if args.backend == "openai" else run_claude
     for arm in arms:
         if not plan[arm]:
