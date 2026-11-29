@@ -117,7 +117,10 @@ DEFAULTS: dict = {
         "price_input": 0.30,
         "price_cached_input": 0.007,
         "price_output": 1.20,
-        "timeout_s": 60,
+        "timeout_s": 90,
+        # Candidate extraction from 30 search results can need more than 2048 tokens
+        # (a cut-off JSON reply dropped every hackathon candidate in a live run).
+        "max_tokens": 4096,
     },
     "budget": {
         "daily_cost_usd": 1.00,

@@ -65,8 +65,13 @@ def find_match(existing: list[dict], interest: str, name: str, start: str,
         other = _date(ev.get("start_kst"))
         if other is None or abs((wanted - other).days) > window_days:
             continue
-        stored = key_name(ev["event_key"]) or normalize(ev["title"])
-        score = difflib.SequenceMatcher(None, norm, stored).ratio()
+        # The stored name and the shown title: two articles may name one exam differently
+        # ('신입사원 채용 필기시험', '2027년 신입 필기시험') while the title is the same.
+        # Similar wording is not enough across organisers ('한국전력 … 필기시험' vs
+        # '한국동서발전 … 필기시험'): the first word, the organiser or brand, must agree.
+        score = max((difflib.SequenceMatcher(None, norm, other_name).ratio()
+                     for other_name in {key_name(ev["event_key"]), normalize(ev.get("title") or "")}
+                     if other_name and other_name.split()[:1] == norm.split()[:1]), default=0.0)
         if score > best_score:
             best, best_score = ev, score
     return best if best_score >= 0.8 else None

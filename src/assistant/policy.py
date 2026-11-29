@@ -236,6 +236,9 @@ def decide(v: Verified, *, name: str | list[str], claimed_start: str | None, loc
                 return Decision("rejected", ["PAST"], evidence=evidence)
             return Decision("tracking", ["OFFICIAL_DATE_UNKNOWN"], evidence=evidence)
         return Decision("pending_approval", ["NO_TIME"], evidence=evidence)
+    if v.event_start.strip()[:10] < today:
+        # Live calendar run (2026-11-29): a job fair held four days earlier was added.
+        return Decision("rejected", ["PAST"], evidence=evidence)
     if v.verdict == "refuted" and v.distortion_type != "timezone_or_date_error":
         reasons.append("CORRECTION_REVIEW")
 

@@ -199,3 +199,17 @@ def test_korean_public_hosts_count_as_official_for_jobs_and_hackathons():
     assert not is_official("https://blog.naver.com/x/1", domains["jobs"])
     assert not is_official("https://www.seoul.go.kr.example.com/x", domains["jobs"])
 
+
+def test_a_verified_event_that_already_happened_is_not_added():
+    """Live calendar run 2026-11-29: a job fair of 11-25 was auto-added on 11-29."""
+    d = _decide(_v(), today="2026-12-11")
+    assert d.status == "rejected" and d.reasons == ["PAST"]
+    assert _decide(_v(), today="2026-12-10").status == "auto_added"   # the same day still counts
+
+
+def test_the_same_exam_named_two_ways_is_one_event():
+    """Live calendar run 2026-11-29: one written exam was added twice under two names."""
+    existing = [{"event_key": event_key("jobs", "한국동서발전 상반기 신입사원 채용 필기시험", "2026-12-19"),
+                 "interest": "jobs", "title": "한국동서발전 2027 상반기 신입 필기시험", "start_kst": "2026-12-19"}]
+    assert find_match(existing, "jobs", "한국동서발전 2027년 상반기 신입 필기시험", "2026-12-19") is not None
+    assert find_match(existing, "jobs", "한국전력 2027 상반기 신입 필기시험", "2026-12-19") is None

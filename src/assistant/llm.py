@@ -169,4 +169,5 @@ def cost_usd(usage: dict, llm_settings: dict) -> float:
 def client_from_settings(llm_settings: dict) -> OpenAICompatClient:
     return OpenAICompatClient(llm_settings["base_url"], llm_settings["model"],
                               llm_settings.get("api_key_env", "MISTRAL_API_KEY"),
-                              llm_settings.get("timeout_s", 60))
+                              llm_settings.get("timeout_s", 60),
+                              max_tokens=int(llm_settings.get("max_tokens", 2048)))
