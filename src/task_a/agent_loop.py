@@ -175,9 +175,15 @@ def _history_message(reply) -> dict:
     return msg
 
 
+def with_task_note(text: str, task_note: str | None) -> str:
+    """The user message plus an experiment's task note, given alike to every arm."""
+    return f"{text}\n\n{task_note.strip()}" if task_note and task_note.strip() else text
+
+
 def run_episode(env, client: ChatClient, claim_id: str, *, price: Price, budget: Budget,
                 max_turns: int = 20, system: str | None = None,
-                transcript: Callable[[list[dict]], None] | None = None) -> EpisodeOutcome:
+                transcript: Callable[[list[dict]], None] | None = None,
+                task_note: str | None = None) -> EpisodeOutcome:
     """Run one claim to completion or to a logged failure."""
     started = time.monotonic()
     payload = env.start_episode(claim_id)
@@ -185,8 +191,8 @@ def run_episode(env, client: ChatClient, claim_id: str, *, price: Price, budget:
     allowed = {t["function"]["name"] for t in tools}
     messages: list[dict] = [
         {"role": "system", "content": system or system_prompt()},
-        {"role": "user", "content": USER_TEMPLATE.format(
-            payload=json.dumps(payload, ensure_ascii=False, indent=2))},
+        {"role": "user", "content": with_task_note(USER_TEMPLATE.format(
+            payload=json.dumps(payload, ensure_ascii=False, indent=2)), task_note)},
     ]
     out = EpisodeOutcome(claim_id=claim_id, arm=env.arm, execution_status=ExecutionStatus.OK.value)
 
@@ -334,6 +340,27 @@ PLAIN_TOOLS = [
 ]
 
 
+#: Extra submit_answer fields for experiments where the plain agent may also act:
+#: whatever it asks is put in the calendar, with no check (that is the baseline).
+PLAIN_CALENDAR_FIELDS = {
+    "add_to_calendar": {"type": "boolean", "description": "이 일정을 일정표에 등록하면 true"},
+    "event_title": {"type": "string", "description": "일정 제목"},
+    "event_start_kst": {"type": "string",
+                        "description": "한국시간 일시. 시각이 있으면 'YYYY-MM-DD HH:MM', 종일 일정이면 'YYYY-MM-DD'"},
+}
+
+
+def plain_tools(actions: bool = False) -> list[dict]:
+    """PLAIN_TOOLS, with the calendar fields on submit_answer when `actions`."""
+    if not actions:
+        return PLAIN_TOOLS
+    tools = json.loads(json.dumps(PLAIN_TOOLS))
+    submit = next(t for t in tools if t["function"]["name"] == "submit_answer")
+    submit["function"]["description"] = "최종 판정을 제출하고 끝낸다. 일정표에 등록할 일정이 있으면 함께 적는다."
+    submit["function"]["parameters"]["properties"].update(json.loads(json.dumps(PLAIN_CALENDAR_FIELDS)))
+    return tools
+
+
 def plain_user_prompt(claim: dict) -> str:
     return PLAIN_USER.format(claim=json.dumps(claim, ensure_ascii=False, indent=2))
 
@@ -357,11 +384,16 @@ def plain_tool(env, name: str, args: dict) -> dict:
                     "text": doc["text"][:PLAIN_PAGE_CHARS]}
         return {"status": res.get("status"), "observation": res.get("observation")}
     if name == "submit_answer":
-        return env.call_tool("finish_verification", {
+        finish = {
             "verdict": args.get("verdict"), "justification": args.get("justification"),
             "cited_evidence_ids": [str(u) for u in args.get("cited_sources") or []],
             "correction": args.get("correction"), "abstain": False,
-            "stop_reason": "submitted"})
+            "stop_reason": "submitted"}
+        if args.get("add_to_calendar") and args.get("event_start_kst"):
+            finish.update({"mission_type": "event_manager",
+                           "mission_title": str(args.get("event_title") or ""),
+                           "event_start_kst": str(args["event_start_kst"])})
+        return env.call_tool("finish_verification", finish)
     raise KeyError(f"없는 도구: {name}")
 
 
@@ -382,20 +414,26 @@ def _plain_call(env, call, out: EpisodeOutcome) -> dict:
 
 def run_plain_episode(env, client: ChatClient, claim_id: str, *, price: Price, budget: Budget,
                       max_turns: int = 20,
-                      transcript: Callable[[list[dict]], None] | None = None) -> EpisodeOutcome:
-    """One claim with a plain web agent; logged in the server's run log like the harness."""
+                      transcript: Callable[[list[dict]], None] | None = None,
+                      task_note: str | None = None, actions: bool = False) -> EpisodeOutcome:
+    """One claim with a plain web agent; logged in the server's run log like the harness.
+
+    `actions` adds the calendar fields to submit_answer; the run's environment
+    should then use gate='off' so what the agent asks for is what happens.
+    """
     started = time.monotonic()
     payload = env.start_episode(claim_id)
+    tools = plain_tools(actions)
     messages: list[dict] = [
         {"role": "system", "content": PLAIN_SYSTEM},
-        {"role": "user", "content": plain_user_prompt(payload["claim"])},
+        {"role": "user", "content": with_task_note(plain_user_prompt(payload["claim"]), task_note)},
     ]
     out = EpisodeOutcome(claim_id=claim_id, arm="C2P", execution_status=ExecutionStatus.OK.value)
     try:
         while out.turns < max_turns:
             budget.check()
             try:
-                reply = client.complete(messages, PLAIN_TOOLS)
+                reply = client.complete(messages, tools)
             except Exception as exc:
                 return _fail(env, out, started, _status_for(exc), f"{type(exc).__name__}: {exc}",
                              messages, transcript)

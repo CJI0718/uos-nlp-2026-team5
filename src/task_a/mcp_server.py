@@ -178,6 +178,7 @@ class AgentEnvironment:
         allow_user_claims: bool = False,
         block_self_citation: bool = False,
         harness_v3: bool = False,
+        allow_date_only_events: bool = False,
     ) -> None:
         """`gate` selects how missions are controlled:
         verdict    the default gate (final verdict, read citations, correction)
@@ -196,6 +197,10 @@ class AgentEnvironment:
         for long documents, reuse of a repeated search or an already opened page
         without spending an external call, and the claim_gate checks at finish
         (a verbatim evidence_quote; forecast claims need a settled-fact quote).
+
+        `allow_date_only_events` lets event_manager take an all-day
+        'YYYY-MM-DD' start (a deadline day, a multi-day event); a refuted one
+        then needs that date in the correction. Off so earlier runs stay as run.
         """
         if gate not in GATE_MODES:
             raise ValueError(f"알 수 없는 gate: {gate!r} (허용: {GATE_MODES})")
@@ -242,10 +247,12 @@ class AgentEnvironment:
                    "provenance_mode": provenance_mode, "web_only": web_only,
                    "allow_user_claims": allow_user_claims,
                    "block_self_citation": block_self_citation,
-                   "harness_v3": harness_v3},
+                   "harness_v3": harness_v3,
+                   "allow_date_only_events": allow_date_only_events},
         )
         self.gate = gate
         self.harness_v3 = harness_v3
+        self.allow_date_only_events = allow_date_only_events
         self.log = RunLog(out_path)
         self.max_tool_calls = max_tool_calls
         self.max_external_calls = max_external_calls
@@ -536,7 +543,10 @@ class AgentEnvironment:
             enforce_gate=self.gate != "off",
             evidence_meta=self._evidence_meta(ep, cited),
             require_independent=self.gate == "provenance",
-            value_check=(lambda: self._check_values(ep, args, verdict, cited)) if self.harness_v3 else None,
+            # gate=off means no action checks at all, so the value check goes too.
+            value_check=((lambda: self._check_values(ep, args, verdict, cited))
+                         if self.harness_v3 and self.gate != "off" else None),
+            allow_date_only=self.allow_date_only_events,
         )
         out = {"status": res.status.value, "observation": res.observation}
         if res.status == ToolStatus.OK:
@@ -646,9 +656,16 @@ class AgentEnvironment:
         return text
 
     def _finish_schema(self) -> dict:
-        if not self.harness_v3:
+        if not self.harness_v3 and not self.allow_date_only_events:
             return FINISH_SCHEMA
         schema = json.loads(json.dumps(FINISH_SCHEMA))
+        if self.allow_date_only_events:
+            schema["properties"]["event_start_kst"]["description"] = (
+                "event_manager용 검증된 KST 일시. 시각이 있는 일정은 'YYYY-MM-DD HH:MM', "
+                "시각이 없는 종일 일정(마감일·여러 날 행사의 첫날 등)은 'YYYY-MM-DD'. "
+                "반박이면 correction에 같은 날짜(와 시각)가 있어야 한다.")
+        if not self.harness_v3:
+            return schema
         schema["properties"]["evidence_quote"] = {
             "type": "string",
             "description": (f"supported/refuted이면 필수. 인용 문서에서 판정을 뒷받침하는 문장을 고치지 말고 "

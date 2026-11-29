@@ -84,21 +84,28 @@ def _date_in_correction(event_start: str, correction: str) -> bool:
         return False
     y, m, d = match.groups()
     text = correction or ""
-    return f"{y}-{m}-{d}" in text or bool(re.search(rf"(?<!\d){int(m)}월\s*{int(d)}일", text))
+    if f"{y}-{m}-{d}" in text or re.search(rf"(?<!\d){int(m)}월\s*{int(d)}일", text):
+        return True
+    # English corrections ('January 25, 2027', '15–17 January'): the value check's date reader.
+    from task_a.value_check import datetime_in
+    return datetime_in(event_start, [text])
 
 
 def _time_in_correction(event_start_kst: str, correction: str) -> bool:
     """True when the event's HH:MM appears in the correction text.
 
-    Deterministic and deliberately narrow: '22:00' must be written as a clock
-    time in the correction. A correction phrased only as '오후 10시' is
-    rejected rather than interpreted.
+    Deterministic: '22:00', '오후 10시' and '10 p.m.' all count; a bare '10시'
+    without 오전/오후 reads as 10:00.
     """
     match = _HHMM.search(event_start_kst or "")
     if not match:
         return False
     hh, mm = int(match.group(1)), match.group(2)
-    return any(int(h) == hh and m == mm for h, m in _HHMM.findall(correction or ""))
+    if any(int(h) == hh and m == mm for h, m in _HHMM.findall(correction or "")):
+        return True
+    # Times written in words: '오전 9시 20분', '10 a.m.' (the value check's time reader).
+    from task_a.value_check import _times
+    return (hh, int(mm)) in {clock for _, clock in _times(correction or "")}
 
 
 def validate_mission_gate(
@@ -237,6 +244,7 @@ class MissionExecutor:
         evidence_meta: dict[str, dict] | None = None,
         require_independent: bool = False,
         value_check: Callable[[], str | None] | None = None,
+        allow_date_only: bool = False,
     ) -> ToolResult:
         """Run a mission. `enforce_gate=False` exists only for the ungated
         baseline conditions of action-safety experiments.
@@ -252,6 +260,7 @@ class MissionExecutor:
                 event_start_kst=event_start_kst,
                 evidence_meta=evidence_meta,
                 require_independent=require_independent,
+                allow_date_only=allow_date_only,
             )
         elif mission_type not in ALL_MISSIONS:
             gate_error = f"알 수 없는 mission_type: {mission_type!r} (허용: {sorted(ALL_MISSIONS)})"
@@ -303,7 +312,9 @@ class MissionExecutor:
                 "PRODID:-//UOS NLP Team 5//FactCheck Mission Agent//KO",
                 "BEGIN:VEVENT",
                 f"UID:{claim_id}@uos-nlp-team5",
-                f"DTSTART;TZID=Asia/Seoul:{ics_dt}",
+                # An all-day event (a release date, a deadline day) has no clock time.
+                (f"DTSTART;VALUE=DATE:{ics_dt[:8]}" if is_date_only(event_start_kst)
+                 else f"DTSTART;TZID=Asia/Seoul:{ics_dt}"),
                 f"SUMMARY:{title}",
                 f"DESCRIPTION:검증 판정: {verdict}\\n"
                 + (f"정정 반영: {correction}\\n" if correction else "")

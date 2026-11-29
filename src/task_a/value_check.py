@@ -59,10 +59,21 @@ def _number(text: str, raw: float, step: float, scaled: float | None = None,
     return Number(text, values, (held, step * unit / 2))
 
 
+_DOTTED_DATE = re.compile(r"(?<![\d.])(\d{4})\.\s?(\d{1,2})\.\s?(\d{1,2})(?![\d,])\.?")
+_DOTTED_DAY = re.compile(r"(?<![\d.])(\d{1,2})\.(\d{1,2})(?=\s?\([월화수목금토일]\))")
+
+
+def plain_dates(text: str) -> str:
+    """Dotted dates as dates: '2026.11.30' and '2026. 11. 06.' → '2026-11-30',
+    '1.18(월)' → '1월 18일(월)', so they are not read as the decimals 11.30 or 1.18."""
+    text = _DOTTED_DATE.sub(lambda m: f"{m[1]}-{int(m[2]):02d}-{int(m[3]):02d}", text or "")
+    return _DOTTED_DAY.sub(lambda m: f"{int(m[1])}월 {int(m[2])}일", text)
+
+
 def prepare(text: str) -> str:
-    """The text numbers are read from: links and claim ids blanked, Korean
-    thousands written out ('4천405억' → '4405억', '1천억' → '1000억')."""
-    text = _CLAIM_ID.sub(" ", _URL.sub(" ", text or ""))
+    """The text numbers are read from: links and claim ids blanked, dotted dates
+    written as dates, Korean thousands written out ('4천405억' → '4405억')."""
+    text = plain_dates(_CLAIM_ID.sub(" ", _URL.sub(" ", text or "")))
     text = re.sub(r"(?<![\d.,])(\d)\s?천\s?(\d{3})(?=\s?(?:조|억|만|원|명|개|건|달러))", r"\1\2", text)
     return re.sub(r"(?<![\d.,])(\d)\s?천\s?(?=억|조)", r"\g<1>000", text)
 
@@ -171,7 +182,8 @@ def _number_grounded(value, pool: Pool) -> bool:
 
 def _payload_values(payload: dict) -> list[float]:
     out = []
-    for key in ("value", "percentage", "absolute_change"):
+    # offset_hours: a time-zone conversion's shift ('시차 17시간') is part of its result.
+    for key in ("value", "percentage", "absolute_change", "offset_hours"):
         v = payload.get(key)
         if isinstance(v, (int, float)):
             out.append(float(v))
@@ -223,6 +235,9 @@ _DATE_PATTERNS = (
     (re.compile(r"(?<!\d)(\d{1,2})\s*월\s*(\d{1,2})\s*일"), lambda g: (int(g[0]), int(g[1]))),
     (re.compile(_MONTH + r"\s+(\d{1,2})(?:st|nd|rd|th)?(?!\d)", re.IGNORECASE), lambda g: (_month(g[0]), int(g[1]))),
     (re.compile(r"(?<!\d)(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?" + _MONTH, re.IGNORECASE), lambda g: (_month(g[1]), int(g[0]))),
+    # The first day of a range written before the month: '9-10 January', '16–17 Jan'.
+    (re.compile(r"(?<![\d.])(\d{1,2})\s*[-–~]\s*\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?" + _MONTH, re.IGNORECASE),
+     lambda g: (_month(g[1]), int(g[0]))),
 )
 _TIME_PATTERNS = (
     re.compile(r"(?<![\d:])(\d{1,2}):(\d{2})(?!\d)(?:\s*([ap])\.?\s?m\b\.?)?", re.IGNORECASE),
@@ -234,6 +249,7 @@ DATE_TIME_WINDOW = 160
 
 
 def _dates(text: str) -> list[tuple[int, tuple[int, int]]]:
+    text = plain_dates(text)
     out = []
     for pattern, read in _DATE_PATTERNS:
         for m in pattern.finditer(text):
@@ -247,6 +263,7 @@ def _dates(text: str) -> list[tuple[int, tuple[int, int]]]:
 
 
 def _times(text: str) -> list[tuple[int, tuple[int, int]]]:
+    text = plain_dates(text)
     out = []
     for i, pattern in enumerate(_TIME_PATTERNS):
         for m in pattern.finditer(text):
@@ -312,6 +329,25 @@ def event_time_grounded(event_start_kst: str, sources: list[str], calcs: list[di
                and _is_kst(str(p["inputs"].get("to_tz", ""))) for p in calcs)
 
 
+_KST_STAMP = (
+    re.compile(r"(\d{4}-\d{2}-\d{2})[ T](\d{1,2}:\d{2})\s*\(?(?:KST|한국시간)"),
+    re.compile(r"(?:KST|한국시간)[^\d\n]{0,15}(\d{4}-\d{2}-\d{2})[ T](\d{1,2}:\d{2})"),
+)
+
+
+def kst_clash(event_start_kst: str, title: str) -> str | None:
+    """A KST date-time written in the event title that is not the event's start."""
+    start = _parse_stamp(event_start_kst)
+    if start is None or not re.search(r"\d:\d", event_start_kst):
+        return None
+    for pattern in _KST_STAMP:
+        for m in pattern.finditer(title or ""):
+            stamp = _parse_stamp(f"{m[1]} {m[2]}")
+            if stamp is not None and stamp != start:
+                return f"{m[1]} {m[2]}"
+    return None
+
+
 def _is_kst(label: str) -> bool:
     label = label.upper().replace(" ", "")
     return "KST" in label or label in ("UTC+9", "UTC+09", "UTC+09:00", "UTC+9:00")
@@ -323,12 +359,19 @@ def check_action_values(*, mission_type: str, verdict: str, title: str, summary:
     """None when every value the action would write is grounded, else the reason."""
     calcs = grounded_calculations(calls, sources)
     if mission_type == "event_manager":
+        # An event's values are its date and time; the description's other numbers
+        # (a time difference, an edition number) do not decide whether to add it.
         if not event_start_kst or not event_time_grounded(event_start_kst, sources, calcs):
             return (f"값 대조 차단: event_start_kst({event_start_kst})의 날짜·시각이 인용한 문서에 없고, "
                     "인용 문서의 시각을 KST로 변환한 계산 결과도 아닙니다.")
         if verdict == "refuted" and not datetime_in(event_start_kst, [correction or ""]):
             return (f"값 대조 차단: 반박된 일정의 correction에 event_start_kst({event_start_kst})와 같은 "
                     "날짜·시각이 없습니다.")
+        clash = kst_clash(event_start_kst, title)
+        if clash:
+            return (f"값 대조 차단: 일정 제목에 적은 한국시간({clash})이 event_start_kst({event_start_kst})와 "
+                    "다릅니다. 일정표에 두 시각이 함께 보이면 안 됩니다.")
+        return None
     text = "\n".join(s for s in (title, summary, correction) if s)
     missing = ungrounded_numbers(text, sources, calcs, claim if verdict == "refuted" else None)
     if missing:

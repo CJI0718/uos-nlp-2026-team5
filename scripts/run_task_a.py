@@ -206,9 +206,11 @@ def make_env(args, arm: str, worker: int, web, shared_cache) -> AgentEnvironment
         web_provider=web if web_arm else None, web_only=arm in ("C2W", "C2P"),
         max_tool_calls=args.max_tool_calls, max_external_calls=args.max_external_calls,
         code_commit=current_commit(ROOT), prompt_version=args.prompt_version,
-        gate=args.gate, data_version=args.data_version,
+        gate="off" if arm == "C2P" and args.plain_actions else args.gate,
+        data_version=args.data_version,
         block_self_citation=self_citation_blocked(args, arm),
-        harness_v3=args.harness_v3 and arm != "C2P")
+        harness_v3=args.harness_v3 and arm != "C2P",
+        allow_date_only_events=args.allow_date_only_events)
     if web_arm and shared_cache is not None:
         env.backend.cache = shared_cache
     return env
@@ -266,10 +268,12 @@ def run_openai(args, arm: str, claim_ids: list[str], budget: Budget, tavily: Tav
         try:
             if arm == "C2P":
                 out = run_plain_episode(env, client, cid, price=price, budget=budget,
-                                        max_turns=args.max_turns, transcript=save)
+                                        max_turns=args.max_turns, transcript=save,
+                                        task_note=args.task_note, actions=args.plain_actions)
             else:
                 out = run_episode(env, client, cid, price=price, budget=budget,
-                                  max_turns=args.max_turns, system=system, transcript=save)
+                                  max_turns=args.max_turns, system=system, transcript=save,
+                                  task_note=args.task_note)
         except BudgetExceeded as exc:
             stop.set()
             print(f"  {exc}", file=sys.stderr)
@@ -692,6 +696,12 @@ def parse_args(argv=None):
                    help="하네스 조건에서 주장이 나온 글을 근거로 인용하지 못하게 함(C2P에는 적용하지 않음)")
     p.add_argument("--block-self-citation-plain", action="store_true",
                    help="하네스 없는 조건(C2P)에서도 주장이 나온 글을 근거로 인용하지 못하게 함")
+    p.add_argument("--allow-date-only-events", action="store_true",
+                   help="event_manager가 시각 없는 종일 일정('YYYY-MM-DD')도 받게 함")
+    p.add_argument("--plain-actions", action="store_true",
+                   help="C2P의 submit_answer에 일정 등록 필드를 붙이고, 요청을 검사 없이 실행(gate off)")
+    p.add_argument("--task-note", default=None,
+                   help="모든 조건의 첫 사용자 메시지 끝에 똑같이 붙일 과제 안내(openai 백엔드)")
     p.add_argument("--harness-v3", action="store_true",
                    help="exp-011 분석으로 넣은 개선: find_in_page, 반복 검색·열람 재사용, "
                         "인용문 대조·예측 주장 게이트(C2P에는 적용하지 않음)")
@@ -707,6 +717,8 @@ def main(argv=None) -> int:
         print(json.dumps({"ledger": str(args.ledger), **ledger_totals(args.ledger),
                           "tavily_searches_all_ledgers": tavily_used_all()}, ensure_ascii=False, indent=2))
         return 0
+    if (args.task_note or args.plain_actions) and args.backend != "openai":
+        raise SystemExit("--task-note와 --plain-actions는 openai 백엔드에서만 씁니다.")
     if args.no_skill and args.backend != "openai":
         raise SystemExit("--no-skill은 openai 백엔드에서만 씁니다(claude 백엔드는 Skill을 따로 붙임).")
     if args.action == "score":
