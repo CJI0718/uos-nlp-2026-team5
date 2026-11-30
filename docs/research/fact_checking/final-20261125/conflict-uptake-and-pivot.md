@@ -49,13 +49,17 @@
 - **`@grok` 직접 호출**: 사용자가 게시물에 `@grok`을 태그하면 게시물 텍스트·미디어와 X/웹 검색을 결합해 즉시 답변합니다([About Grok on X](https://help.x.com/en/using-x/about-grok)). 다만 실제 배포된 댓글 봇 내부의 출처 신뢰도 가중치·출처 독립성 판별·상충 수치 처리 로직은 비공개입니다.
 - **Community Notes + AI Note Writer API**: AI 작성자가 공식 API 피드([X API — Community Notes](https://docs.x.com/x-api/community-notes))에서 사용자가 노트를 요청한 게시물을 받아 초안을 제출하더라도, 모든 노트는 *Needs More Ratings(NMR)* 상태로 진입해 오픈소스 랭킹 알고리즘([twitter/communitynotes](https://github.com/twitter/communitynotes))의 심사를 받습니다. 단순 다수결이 아니라 **과거 다른 노트에서 서로 의견이 달랐던 인간 평가자 집단의 교차 합의(Bridging-Based Consensus)**를 통과해야만 *Currently Rated Helpful(CRH)*로 공개됩니다([Community Notes](https://communitynotes.x.com)).
 
-### ② 공개 참조 구현: `xai-cookbook` (`x-post-fact-check`)
-xAI가 공개한 개발자 참조 구현([Docs](https://docs.x.ai/cookbook/examples/x-post-fact-check) · [factcheck.ts](https://github.com/xai-org/xai-cookbook/blob/main/examples/x-post-fact-check/typescript/src/factcheck.ts))은 3단계 파이프라인을 따릅니다.
-1. **`readPost`**: 게시물 URL/ID에서 텍스트·이미지·영상을 읽고 최대 4개의 구조화된 사실 주장으로 분해.
-2. **`checkClaim`**: 주장별로 `webSearch()`와 `xSearch()`를 병렬(fan-out) 호출해 `supported` / `missing context` / `not enough evidence` 판정.
-3. **`writeNote` (“Trust Citations over Text”)**: 모델 본문에 임의로 적은 URL은 폐기하고 검색 도구가 반환한 출처 객체만 유지하며, JSON `enum` 스키마로 문장마다 출처 번호를 강제 매핑(유효 출처가 없으면 `not enough evidence`).
+### ② 공개 참조 구현 해부: `xai-cookbook` (`x-post-fact-check`) vs 우리 팀 MCP v3 비교
 
-우리 팀의 **MCP v3 하네스(`claim_gate.py` + `value_check.py`)**는 이 인용 가드레일 철학을 서버 레벨의 **원문 문장 일치 대조 + 후속 미션 수치 대조**로 확장하고, 정적 노출 vs 능동 검증의 회복 효과를 통제 실험으로 계측한 점에 차별성이 있습니다.
+xAI가 공개한 개발자 참조 구현([Docs](https://docs.x.ai/cookbook/examples/x-post-fact-check) · [factcheck.ts](https://github.com/xai-org/xai-cookbook/blob/main/examples/x-post-fact-check/typescript/src/factcheck.ts))은 3단계 파이프라인을 따르며, 우리 팀의 Task A MCP v3 하네스와 단계별로 직접 대응됩니다.
+
+| 단계 (`factcheck.ts`) | `xai-cookbook` 동작 방식 및 안전장치 | 우리 팀 MCP v3 하네스 대응 및 확장점 |
+| --- | --- | --- |
+| **1. `readPost`** | 게시물 URL/ID에서 `xSearch`(`x_thread_fetch`)와 멀티모달 이해로 텍스트·이미지·영상을 읽고 최대 4개의 구조화 사실 주장으로 분해 | `start_episode` + 사람이 검수·정규화한 단일 주장(`claims.jsonl`) 및 기준 시점(`evidence_cutoff`) 고정 |
+| **2. `checkClaim`** | 주장별로 `webSearch()`와 `xSearch()`를 병렬(fan-out) 호출해 `supported` / `missing context` / `not enough evidence` 중 하나로 판정 | `search_evidence`(BM25)·`read_evidence`·`find_in_page`·`search_web`/`fetch_url`(Tavily) + `calculate_comparison`(암산 방지 계산기) 및 3종 라벨(`supported`/`refuted`/`not_enough_evidence`) |
+| **3. `writeNote`** | **“Trust Citations over Text” 가드레일**: 모델 본문에 임의로 적은 URL은 폐기하고 검색 도구가 반환한 출처 객체만 유지. JSON `enum` 스키마로 문장마다 유효 출처 번호를 강제 매핑(유효 출처가 없으면 `not enough evidence`) | **`claim_gate.py`**(읽은 문서만 인용, 자기 인용 금지, `evidence_quote` 원문 문장 그대로 일치 대조, 예측 주장 전망 인용 차단) + **`value_check.py`**(후속 미션 `.ics`/`.md` 결과물 수치·일시 원문 대조) |
+
+> **우리 팀 연구의 차별점:** `x-post-fact-check`는 출처 URL 존재 여부까지는 강제하지만, **① 서버 레벨의 원문 문장 일치·후속 행동 수치 대조(`claim_gate.py` + `value_check.py`)**와 **② 상충하는 두 수치가 동시에 들어왔을 때 정적 노출(보류) vs 능동 원문 대조(회복)의 행동 차이**는 다루지 않습니다. 우리 팀은 이를 재현 가능한 오픈 MCP 하네스 위에서 50건 정량 실험 + 통제 사례(FC040·여수)로 검증했습니다.
 
 ---
 
