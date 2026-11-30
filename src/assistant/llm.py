@@ -70,10 +70,16 @@ def parse_reply(data: dict) -> ChatReply:
     details = usage.get("prompt_tokens_details") or {}
     clean = {"role": "assistant", "content": message.get("content") or ""}
     if message.get("tool_calls"):
-        clean["tool_calls"] = [
-            {"id": c.id, "type": "function",
-             "function": {"name": c.name, "arguments": c.raw_arguments or json.dumps(c.arguments)}}
-            for c in calls]
+        clean["tool_calls"] = []
+        for c, original in zip(calls, message["tool_calls"]):
+            item = {"id": c.id, "type": "function",
+                    "function": {"name": c.name, "arguments": c.raw_arguments or json.dumps(c.arguments)}}
+            # Gemini's OpenAI-compatible API needs its thought signature sent back unchanged.
+            if original.get("extra_content"):
+                item["extra_content"] = original["extra_content"]
+            clean["tool_calls"].append(item)
+    if message.get("extra_content"):
+        clean["extra_content"] = message["extra_content"]
     return ChatReply(
         content=message.get("content") or "",
         tool_calls=calls,

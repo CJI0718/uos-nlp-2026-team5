@@ -137,6 +137,17 @@ def test_bad_json_arguments_are_reported_not_crashing():
     assert "__invalid_json__" in reply.tool_calls[0].arguments
 
 
+def test_gemini_thought_signature_is_sent_back():
+    sig = {"google": {"thought_signature": "abc"}}
+    reply = parse_reply({"choices": [{"message": {"tool_calls": [
+        {"id": "c", "type": "function", "extra_content": sig,
+         "function": {"name": "fetch_url", "arguments": "{}"}}]}}]})
+    assert reply.message["tool_calls"][0]["extra_content"] == sig
+    plain = parse_reply({"choices": [{"message": {"tool_calls": [
+        {"id": "c", "function": {"name": "fetch_url", "arguments": "{}"}}]}}]})
+    assert "extra_content" not in plain.message["tool_calls"][0]
+
+
 def test_public_settings_never_contain_key_values(monkeypatch):
     monkeypatch.setenv("MISTRAL_API_KEY", "sk-should-not-appear")
     out = json.dumps(public_settings(DEFAULTS))
