@@ -22,6 +22,7 @@
 | [exp-016-recent-claims](exp-016-recent-claims/summary.md) | 2026-11-27 | 평가데이터 밖의 최근 주장 5건(작업자가 작성, 정답 파일 없음) |
 | [exp-015-value-check](exp-015-value-check/summary.md) | 2026-11-27 | 결과물 값 대조 실제 확인, 결과물을 만들었던 10건(하네스 v3, 웹만, 한도 25) |
 | [exp-023-gemini-neon](exp-023-gemini-neon/summary.md) | 2026-11-30 | Gemini 4 Neon으로 하네스(C2W) vs 하네스 없음(C2P), 평가데이터 앞 10건, 두 조건 모두 원래 글 인용 금지 |
+| [exp-024-real-claims](exp-024-real-claims/README.md) | 2026-11-30 | 평가데이터 밖 실제 주장 29건(사전 등록 수집·정답), DeepSeek 하네스 vs 하네스 없음 |
 
 exp-005~006의 분석과 해석은 [docs/research/fact_checking/final-20261125/](../docs/research/fact_checking/final-20261125/README.md)에 있습니다.
 
