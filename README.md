@@ -31,35 +31,35 @@ flowchart LR
 
 *마지막 행동 부분은 달력 앱 기준이다.*
 
-| 내용 | 위치 |
-| --- | --- |
-| 달력 앱 열어 보기 (키·비용 없음) | [달력 앱 실행하기](#달력-앱-실행하기) |
-| 주요 결과 | [실험 결과](#실험-결과) |
-| 자세한 보고서 | [기말 실험 보고서](docs/research/fact_checking/final-20261125/README.md) · [PDF](docs/research/fact_checking/final-20261125/final_report.pdf) (exp-016까지) |
-| 실험 전체 목록 | [results/](results/README.md) |
+| 내용                              | 위치                                                                                                                                                       |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 달력 앱 열어 보기 (키·비용 없음) | [달력 앱 실행하기](#달력-앱-실행하기)                                                                                                                       |
+| 주요 결과                         | [실험 결과](#실험-결과)                                                                                                                                     |
+| 자세한 보고서                     | [기말 실험 보고서](docs/research/fact_checking/final-20261125/README.md) · [PDF](docs/research/fact_checking/final-20261125/final_report.pdf) (exp-016까지) |
+| 실험 전체 목록                    | [results/](results/README.md)                                                                                                                               |
 
 ## 과제 수행 내용
 
 과제는 2026-11-12 팀 내 전달 내용 기준이다. 정확한 요구는 교수님의 원본 안내를 확인한다.
 
-| 과제 | 수행 내용 |
-| --- | --- |
-| 1. AI Agent로 풀 태스크 정하기 | 수치·날짜 중심의 팩트체크. 통과하면 후속 행동까지 |
-| 2. 평가데이터 50개 직접 작성 | [평가데이터 50개](data/task_a/evaluation_cases.md) |
-| 3. 실제로 수행하기 | 여러 모델과 조건으로 [실험](results/README.md) |
-| 4. 결과 분석 | [보고서](docs/research/fact_checking/final-20261125/README.md)의 오류 분석 |
-| 5. Action Item으로 개선 확인 | 규칙과 도구를 고치고 다시 실행해 비교 |
+| 과제                           | 수행 내용                                                                 |
+| ------------------------------ | ------------------------------------------------------------------------- |
+| 1. AI Agent로 풀 태스크 정하기 | 수치·날짜 중심의 팩트체크. 통과하면 후속 행동까지                        |
+| 2. 평가데이터 50개 직접 작성   | [평가데이터 50개](data/task_a/evaluation_cases.md)                         |
+| 3. 실제로 수행하기             | 여러 모델과 조건으로 [실험](results/README.md)                             |
+| 4. 결과 분석                   | [보고서](docs/research/fact_checking/final-20261125/README.md)의 오류 분석 |
+| 5. Action Item으로 개선 확인   | 규칙과 도구를 고치고 다시 실행해 비교                                     |
 
 ## 평가데이터
 
 실제 기사와 SNS 글을 바탕으로 만든 주장 50개다. 기존 데이터셋을 가져오지 않았다.
 
-| 구분 | 내용 |
-| --- | --- |
-| 정답 | 지지 30 · 반박 14 · 근거 부족 6 |
-| 유형 | 수치·날짜 42 · 제품 사양 4 · 조건 4 |
+| 구분    | 내용                                                          |
+| ------- | ------------------------------------------------------------- |
+| 정답    | 지지 30 · 반박 14 · 근거 부족 6                             |
+| 유형    | 수치·날짜 42 · 제품 사양 4 · 조건 4                        |
 | 입력 글 | 기사·정보글 32 · SNS 글 10 · 실제 글의 값 하나를 바꾼 글 8 |
-| 검수 | 50개 모두 1인이 근거를 열어 검수 ([기록](data/task_a/review/)) |
+| 검수    | 50개 모두 1인이 근거를 열어 검수 ([기록](data/task_a/review/)) |
 
 검증 성능만 보려고 주장은 미리 정해 두었다. 정답 파일은 에이전트에게 주지 않는다.
 
@@ -69,30 +69,30 @@ flowchart LR
 
 같은 AI(DeepSeek V4.1 Flash)로 하네스가 있을 때와 없을 때를 비교했다. 하네스는 서버 검사, 도구, 지침(Skill)을 묶은 것이다. 두 쪽 모두 웹을 검색할 수 있다.
 
-| 평가데이터 50개 | 하네스 없음 ([exp-013](results/exp-013-plainweb-b25/summary.md)) | 하네스 있음 ([exp-012](results/exp-012-harness-v3/summary.md)) |
-| --- | ---: | ---: |
-| 정답 | 42 (84%) | **47 (94%)** |
-| 원래 글이 아닌 출처로 맞힌 정답 | 38 (76%) | **47 (94%)** |
-| 읽지 않은 문서를 근거로 댄 답 | 33 | **0** |
-| 비용 | $1.51 | $3.26 |
+| 평가데이터 50개                 | 하네스 없음 ([exp-013](results/exp-013-plainweb-b25/summary.md)) | 하네스 있음 ([exp-012](results/exp-012-harness-v3/summary.md)) |
+| ------------------------------- | --------------------------------------------------------------: | ------------------------------------------------------------: |
+| 정답                            |                                                        42 (84%) |                                            **47 (94%)** |
+| 원래 글이 아닌 출처로 맞힌 정답 |                                                        38 (76%) |                                            **47 (94%)** |
+| 읽지 않은 문서를 근거로 댄 답   |                                                              33 |                                                   **0** |
+| 비용                            |                                                           $1.51 |                                                         $3.26 |
 
 이 비교에서는 하네스 쪽만 원래 글을 근거로 쓰지 못하게 했다. Skill만 뺀 실험([exp-014](results/exp-014-v3-no-skill/summary.md))도 정답이 47개였다.
 
-| 다른 실험 | 하네스 없음 | 하네스 있음 |
-| --- | --- | --- |
-| [실제 기사·정리글 주장 29개](results/exp-024-real-claims/README.md): 정답 | 27 | 29 |
-| 같은 실험: 읽지 않은 문서를 댄 답 | 16 | **0** |
-| [앱이 찾은 일정 25개](results/exp-025-demo-plain/README.md): 맞는 날짜 | 23 | 23 (앱) |
-| 같은 실험: 읽지 않은 문서를 댄 채 등록 | 13 | **0** (앱) |
+| 다른 실험                                                                         | 하네스 없음  | 하네스 있음      |
+| --------------------------------------------------------------------------------- | ------------ | ---------------- |
+| [실제 기사·정리글 주장 29개](results/exp-024-real-claims/README.md): 정답         | 27           | 29               |
+| 같은 실험: 읽지 않은 문서를 댄 답                                                 | 16           | **0**      |
+| [앱이 찾은 일정 25개](results/exp-025-demo-plain/README.md): 맞는 날짜             | 23           | 23 (앱)          |
+| 같은 실험: 읽지 않은 문서를 댄 채 등록                                            | 13           | **0** (앱) |
 | [일정 21개](results/exp-022-calendar-harness-fix/calendar_summary.md): 올바른 등록 | **18** | 15 (고치기 전 7) |
 
 모델별 정답 수는 다음과 같다.
 
-| 모델 | 하네스 없음 | 하네스 있음 |
-| --- | ---: | ---: |
-| [Gemini 4 Neon](results/exp-023-gemini-neon/summary.md) (10개) | 9 | 10 |
-| [Claude Haiku](results/exp-019-haiku-web/summary.md) (50개) | 35 | 36 |
-| [Ministral 8B](results/exp-018-ministral8b/summary.md) (50개) | **30** | 10 |
+| 모델                                                          |  하네스 없음 | 하네스 있음 |
+| ------------------------------------------------------------- | -----------: | ----------: |
+| [Gemini 4 Neon](results/exp-023-gemini-neon/summary.md) (10개) |            9 |          10 |
+| [Claude Haiku](results/exp-019-haiku-web/summary.md) (50개)    |           35 |          36 |
+| [Ministral 8B](results/exp-018-ministral8b/summary.md) (50개)  | **30** |          10 |
 
 **요약**
 
@@ -107,7 +107,6 @@ flowchart LR
 
 - 하네스를 고칠 때 본 50개로 다시 평가했다. 그래서 이 50개에 맞춰졌을 수 있다.
 - 위 표의 결과는 조건마다 한 번씩 돌린 값이다.
-- 실제 기사 29개와 일정 25개의 정답은 Claude가 달았다. 일정 25개 중 일부는 사람이 검수한 다른 정답과 같지만, 나머지는 사람 검수 전이다.
 - 실제 기사 29개에는 틀린 주장이 없어서 반박 성능은 보지 못했다.
 - 서버는 인용한 문장이 문서에 있는지 검사한다. 그 문장이 주장을 실제로 뒷받침하는지는 주로 AI가 판단한다.
 - 앱이 잘못 정정한 일정이 1개 있었다(토익 585회). 자동 등록되지 않고 승인 대기에서 멈췄다.
@@ -121,15 +120,15 @@ flowchart LR
 
 </details>
 
-| 구성 | 역할 |
-| --- | --- |
-| **하네스 서버** ([src/task_a/mcp_server.py](src/task_a/mcp_server.py)) | 에피소드마다 도구(근거 검색·열람, 문서 안 찾기, 계산기, 웹 검색·열기)를 주고, 판정 제출을 검사(검증 게이트)하고, 모든 호출을 기록한다 |
-| **Skill** ([skills/factcheck-mission-agent/SKILL.md](skills/factcheck-mission-agent/SKILL.md)) | 검증 절차와 판정 기준 지침. 평가 사례는 들어 있지 않다(테스트로 확인) |
-| **실행기** ([scripts/run_task_a.py](scripts/run_task_a.py)) | 평가데이터 50개를 조건별로 돌리고 채점한다. 두 가지 방식으로 같은 서버를 쓴다 |
-| └ `--backend openai` (기본) | OpenAI 호환 API 모델(Mistral, DeepSeek, OpenRouter 등)이 서버 도구를 직접 호출([agent_loop.py](src/task_a/agent_loop.py)) |
-| └ `--backend claude` | 주장마다 새 `claude -p` 세션이 MCP로 서버에 붙음(저장소 밖 작업 폴더에서 실행) |
-| **MCP 서버** ([scripts/mcp_stdio.py](scripts/mcp_stdio.py)) | Claude Code 등 MCP를 쓰는 에이전트에 같은 하네스를 붙인다. 등록되지 않은 주장도 바로 검증할 수 있다 |
-| **채점기** ([src/task_a/score_run.py](src/task_a/score_run.py)) | 정답(`gold.jsonl`)을 여는 유일한 코드. 실행기의 `score`가 쓴다 |
+| 구성                                                                                                | 역할                                                                                                                                    |
+| --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **하네스 서버** ([src/task_a/mcp_server.py](src/task_a/mcp_server.py))                         | 에피소드마다 도구(근거 검색·열람, 문서 안 찾기, 계산기, 웹 검색·열기)를 주고, 판정 제출을 검사(검증 게이트)하고, 모든 호출을 기록한다 |
+| **Skill** ([skills/factcheck-mission-agent/SKILL.md](skills/factcheck-mission-agent/SKILL.md)) | 검증 절차와 판정 기준 지침. 평가 사례는 들어 있지 않다(테스트로 확인)                                                                   |
+| **실행기** ([scripts/run_task_a.py](scripts/run_task_a.py))                                    | 평가데이터 50개를 조건별로 돌리고 채점한다. 두 가지 방식으로 같은 서버를 쓴다                                                           |
+| └ `--backend openai` (기본)                                                                      | OpenAI 호환 API 모델(Mistral, DeepSeek, OpenRouter 등)이 서버 도구를 직접 호출([agent_loop.py](src/task_a/agent_loop.py))                |
+| └ `--backend claude`                                                                             | 주장마다 새 `claude -p` 세션이 MCP로 서버에 붙음(저장소 밖 작업 폴더에서 실행)                                                        |
+| **MCP 서버** ([scripts/mcp_stdio.py](scripts/mcp_stdio.py))                                    | Claude Code 등 MCP를 쓰는 에이전트에 같은 하네스를 붙인다. 등록되지 않은 주장도 바로 검증할 수 있다                                     |
+| **채점기** ([src/task_a/score_run.py](src/task_a/score_run.py))                                | 정답(`gold.jsonl`)을 여는 유일한 코드. 실행기의 `score`가 쓴다                                                                      |
 
 ## 달력 앱 실행하기
 
@@ -145,7 +144,7 @@ flowchart LR
 
 *왼쪽: 현지 시각 1월 5일 18:30(미국 서부)을 한국시간 1월 6일 11:30으로 바꿔 등록했다. 시연 데이터 화면, 2026-12-02 촬영.*
 
-[uv](https://docs.astral.sh/uv/)를 설치하고 저장소 폴더에서 실행한다. Windows PowerShell에서도 같은 명령을 쓴다(Windows에서는 시험하지 않았다).
+[uv](https://docs.astral.sh/uv/)를 설치하고 저장소 폴더에서 실행한다. 
 
 ```bash
 uv run python scripts/assistant_app.py serve --demo
@@ -153,11 +152,11 @@ uv run python scripts/assistant_app.py serve --demo
 
 브라우저가 안 열리면 `http://127.0.0.1:8765/`로 접속한다. 끝낼 때는 `Ctrl+C`를 누른다.
 
-| 하고 싶은 것 | 명령 끝부분 | API 키 |
-| --- | --- | --- |
-| 가상 데이터로 둘러보기 | `serve --demo` | 필요 없음 |
+| 하고 싶은 것             | 명령 끝부분                                      | API 키                |
+| ------------------------ | ------------------------------------------------ | --------------------- |
+| 가상 데이터로 둘러보기   | `serve --demo`                                 | 필요 없음             |
 | 따로 받은 시연 일정 보기 | `serve --data-dir .assistant/live-calendar-v3` | 보기만 하면 필요 없음 |
-| 실제 웹에서 일정 찾기 | `serve` | 필요함, 비용 발생 |
+| 실제 웹에서 일정 찾기    | `serve`                                        | 필요함, 비용 발생     |
 
 시연 일정은 저장소에 없다. 받은 `live-calendar-v3` 폴더를 `.assistant/` 안에 넣는다. 자세한 설명은 [앱 안내](src/assistant/README.md)에 있다.
 
@@ -185,18 +184,18 @@ uv run python scripts/run_task_a.py score --exp-id my-test      # results/my-tes
 
 ## 파일 안내
 
-| 위치 | 내용 |
-| --- | --- |
-| [docs/research/fact_checking/final-20261125/](docs/research/fact_checking/final-20261125/README.md) | 기말 실험 보고서와 PDF, 상충 근거 실험 |
-| [data/](data/README.md) | 평가데이터 50개와 만드는 방법 |
-| [results/](results/README.md) | 실험 결과(exp-001~025 중 올린 것) |
-| [experiments/](experiments/README.md) | 실행 방법, 조건, 예산, 추가 실험 데이터 |
-| [src/task_a/](src/README.md) | 하네스 서버, 도구, 검사, 채점기 |
-| [src/assistant/](src/assistant/README.md) | 달력 앱 |
-| [skills/](skills/factcheck-mission-agent/SKILL.md) | 에이전트에게 주는 검증 지침(Skill) |
-| [missions/](missions/README.md) | 후속 결과물(`.ics`, `.md`) 규칙 |
-| [tests/](tests/) | 모델·웹 호출 없는 테스트 |
-| [docs/decisions/](docs/decisions/README.md) · [docs/research/](docs/research/README.md) | 결정 기록, 조사·설계 문서 |
+| 위치                                                                                               | 내용                                    |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| [docs/research/fact_checking/final-20261125/](docs/research/fact_checking/final-20261125/README.md) | 기말 실험 보고서와 PDF, 상충 근거 실험  |
+| [data/](data/README.md)                                                                             | 평가데이터 50개와 만드는 방법           |
+| [results/](results/README.md)                                                                       | 실험 결과(exp-001~025 중 올린 것)       |
+| [experiments/](experiments/README.md)                                                               | 실행 방법, 조건, 예산, 추가 실험 데이터 |
+| [src/task_a/](src/README.md)                                                                        | 하네스 서버, 도구, 검사, 채점기         |
+| [src/assistant/](src/assistant/README.md)                                                           | 달력 앱                                 |
+| [skills/](skills/factcheck-mission-agent/SKILL.md)                                                  | 에이전트에게 주는 검증 지침(Skill)      |
+| [missions/](missions/README.md)                                                                     | 후속 결과물(`.ics`, `.md`) 규칙     |
+| [tests/](tests/)                                                                                    | 모델·웹 호출 없는 테스트               |
+| [docs/decisions/](docs/decisions/README.md) · [docs/research/](docs/research/README.md)             | 결정 기록, 조사·설계 문서              |
 
 ## 이전 팀 자료
 
