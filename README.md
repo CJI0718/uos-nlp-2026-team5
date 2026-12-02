@@ -34,6 +34,7 @@ flowchart LR
 | 내용                              | 위치                                                                                                                                                       |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 달력 앱 열어 보기 (키·비용 없음) | [달력 앱 실행하기](#달력-앱-실행하기)                                                                                                                       |
+| 조사한 논문과 주제 | [자료조사](#자료조사) |
 | 주요 결과                         | [실험 결과](#실험-결과)                                                                                                                                     |
 | 자세한 보고서                     | [기말 실험 보고서](docs/research/fact_checking/final-20261125/README.md) · [PDF](docs/research/fact_checking/final-20261125/final_report.pdf) (exp-016까지) |
 | 실험 전체 목록                    | [results/](results/README.md)                                                                                                                               |
@@ -49,6 +50,62 @@ flowchart LR
 | 3. 실제로 수행하기             | 여러 모델과 조건으로 [실험](results/README.md)                             |
 | 4. 결과 분석                   | [보고서](docs/research/fact_checking/final-20261125/README.md)의 오류 분석 |
 | 5. Action Item으로 개선 확인   | 규칙과 도구를 고치고 다시 실행해 비교                                     |
+
+## 자료조사
+
+8개 주제군에서 후보 49개를 조사한 뒤 팩트체크 Agent로 방향을 정했다. 그 뒤 팩트체크 논문과 평가 방법을 조사했다.
+
+### 조사 과정
+
+| 날짜 | 조사 내용 |
+| --- | --- |
+| 2026-10-11 | 최초 조사 |
+| 2026-10-14 | 멀티모달 추가. 악보·스프레드시트·도식에서 직접 시각 처리와 구조화된 기호·도구 경로를 어떻게 공정하게 비교할지 조사하고, 논문 12편을 메모했다 |
+| 2026-10-23 | 적응적 업무(X1–X7)와 강화학습·멀티모달(RL1–RL6) 추가. Exa로 17회 검색해 결과 항목 113개(중복 포함)를 탐색하고, 원자료 49개 URL을 직접 조회했다 |
+| 이후 | 팩트체크 Agent로 큰 방향을 합의하고 문헌, 평가, 도구를 조사했다 |
+
+전체 논문 정독, 코드 감사, 재현을 완료했다는 뜻은 아니다. 기존 후보집과 새 문헌집에 겹치는 논문은 두 번 세지 않는다.
+
+### 주제 탐색
+
+RAG, ReAct, 메모리, LLM/Agent alignment, Harness, 멀티모달 입력·기호/도구 생성의 기존 후보 36개에 적응적 업무 7개와 강화학습·멀티모달 6개를 더했다. 후보집의 참고자료는 논문 58편, 아이디어 1건, 공식 문서 1건이다. 개별 후보의 내용은 당시 제안으로 보존한다.
+
+| 자료 | 내용 |
+| --- | --- |
+| [후보집](docs/research/candidates.md) · [구조화된 원자료](docs/research/candidates.json) | 후보 49개와 참고자료 60개 |
+| [HTML Research Atlas](docs/research/research_catalog.html) | 전체 지도, 배경 이론, 후보, 자료, 비교, 논의 노트 |
+| [적응적 업무 7가지](docs/research/agent_tasks_20261023.md) | Agent의 필요성을 검증하는 업무 |
+| [강화학습·멀티모달 6가지](docs/research/rl_multimodal_20261023.md) | 강화학습과 멀티모달을 연계한 후보 |
+| [멀티모달 비교 설계](docs/research/multimodal_comparison.md) | 비교 설계, 논문 12편 메모, 후보 MM1–MM6 |
+| [추가 조사 기록](docs/research/update_20261023.md) | 추가 조사와 통합 변경 기록 |
+
+<details>
+<summary>HTML Research Atlas 사용법</summary>
+
+1. [Research Atlas 파일](docs/research/research_catalog.html)을 열고 **Download raw file**로 내려받아 브라우저에서 연다. GitHub 파일 화면은 HTML을 실행하지 않는다.
+2. 배경 이론과 후보·논문을 검색하고, 관심 후보를 최대 4개 **비교에 담기**로 나란히 본다.
+3. 후보별 의견을 적고 **Markdown 내보내기**로 받은 파일을 PR이나 Issue에 공유한다.
+
+HTML 한 파일에 CSS·JavaScript·데이터·상세 리서치가 들어 있어 오프라인으로 읽을 수 있다. 논문 원문 링크는 인터넷이 필요하다. 메모는 현재 브라우저에만 저장되며 팀원과 자동으로 동기화되지 않는다.
+
+</details>
+
+### 팩트체크 문헌과 설계
+
+| 자료 | 내용 |
+| --- | --- |
+| [큰 방향 합의 기록](docs/decisions/001-fact-checking-direction.md) | 확정한 것과 당시 정하지 않은 것 |
+| [팩트체크 Agent 구상](docs/research/fact_checking/README.md) | 합의한 큰 틀, 3개 track, 연구 질문 후보 6개 |
+| [문헌 지도](docs/research/fact_checking/literature.md) | 논문 34편과 학위논문 1편, 확인 범위와 우리 실험의 연결 |
+| [전체 원문 목록](docs/research/fact_checking/team_guide/원문_다운로드_현황.md) | 111편. PDF 90편을 포함하고 21편은 공식 원문 경로 제공 |
+| [팀공유 문서](docs/research/fact_checking/team_guide/팀공유.md) | 논문 28편 소개, 태스크 비교, 전체 자료실 |
+| [초기 주제 비교 안내](docs/research/fact_checking/team_guide/README.md) | Task 6개, 평가 50개 설계, 진짜/가짜 주장과 근거의 4조합 |
+| [팩트체크 연구 가이드](docs/research/fact_checking/knowledge-revision/README.md) | [논문 업데이트 6편과 전체 31편 원문](docs/research/fact_checking/knowledge-revision/논문_업데이트와_원문.md), [Task와 문헌 슬라이드 16장](docs/research/fact_checking/knowledge-revision/Team5_Slides_EN.md) |
+| [논문별 절별 해설](docs/research/fact_checking/midterm-20261103/readings/README.md) | 발표 32편과 보충 4편을 슬라이드 순서대로 한국어로 해설 |
+| [발표 논문 읽기 지도](docs/research/fact_checking/midterm-20261103/발표논문_읽기지도.md) | 발표 논문 32편 |
+| [평가 설계](docs/research/fact_checking/evaluation.md) | 50개 구성안, 강한 기준선, 판정·근거·비용·누출 통제 |
+| [평가지표 질의응답](docs/research/fact_checking/midterm-20261103/ready-20261105/평가지표_질의응답_산식과근거.md) | 질문 40개와 가상 채점 예시 |
+| [RSS/API·도구 후보](docs/research/fact_checking/tools.md) | 공식 자료 확인, 도구 역할, 이용조건, 실패 처리 |
 
 ## 평가데이터
 
