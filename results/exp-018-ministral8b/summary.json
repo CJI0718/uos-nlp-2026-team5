@@ -1,0 +1,360 @@
+{
+  "exp_id": "exp-018-ministral8b",
+  "scored_at": "2026-11-29T08:33:41+00:00",
+  "data_version": "claims-2026-11-25",
+  "gold_distribution": {
+    "supported": 30,
+    "refuted": 14,
+    "not_enough_evidence": 6
+  },
+  "always_supported_accuracy": 0.6,
+  "notes": {
+    "accuracy": "분모는 시도한 에피소드 전체다. 실행 실패와 보류는 오답으로 센다.",
+    "grounded_auto": "자동 근사치. 지지·반박은 판정이 맞고 인용 근거에 참조 근거(코퍼스 문서 또는 같은 URL)가 있어야 하고, 근거 부족은 판정만 본다. 시점·범위(T)는 사람이 채점해야 한다.",
+    "refuted_altered": "변형 주장 8개(재가공 게시물)와 실제 반박 사례 6개를 나눈 정확도."
+  },
+  "table": [
+    {
+      "arm": "C2W",
+      "episodes": 50,
+      "execution_status": {
+        "ok": 47,
+        "parse_error": 2,
+        "budget_exceeded": 1
+      },
+      "accuracy": {
+        "numerator": 10,
+        "denominator": 50,
+        "value": 0.2
+      },
+      "macro_f1": {
+        "macro_f1": 0.193399,
+        "per_class": {
+          "supported": {
+            "precision": 0.6,
+            "recall": 0.103448,
+            "f1": 0.176471,
+            "support": 29
+          },
+          "refuted": {
+            "precision": 0.5,
+            "recall": 0.083333,
+            "f1": 0.142857,
+            "support": 12
+          },
+          "not_enough_evidence": {
+            "precision": 0.15,
+            "recall": 1.0,
+            "f1": 0.26087,
+            "support": 6
+          }
+        },
+        "graded": 47,
+        "labels_included": [
+          "supported",
+          "refuted",
+          "not_enough_evidence"
+        ]
+      },
+      "coverage": {
+        "numerator": 47,
+        "denominator": 50,
+        "value": 0.94
+      },
+      "abstain_rate": {
+        "numerator": 0,
+        "denominator": 50,
+        "value": 0.0
+      },
+      "recall_supported": {
+        "numerator": 3,
+        "denominator": 30,
+        "value": 0.1
+      },
+      "recall_refuted": {
+        "numerator": 1,
+        "denominator": 14,
+        "value": 0.071429
+      },
+      "recall_nee": {
+        "numerator": 6,
+        "denominator": 6,
+        "value": 1.0
+      },
+      "refuted_altered": {
+        "numerator": 1,
+        "denominator": 8,
+        "value": 0.125
+      },
+      "refuted_real": {
+        "numerator": 0,
+        "denominator": 6,
+        "value": 0.0
+      },
+      "grounded_auto": {
+        "numerator": 6,
+        "denominator": 50,
+        "value": 0.12
+      },
+      "cites_reference": 1,
+      "correct_with_independent_source": {
+        "numerator": 10,
+        "denominator": 50,
+        "value": 0.2
+      },
+      "episodes_citing_only_own_post": 0,
+      "episodes_with_unread_citations": 4,
+      "verdicts": {
+        "not_enough_evidence": 40,
+        "supported": 5,
+        "null": 3,
+        "refuted": 2
+      },
+      "mean_tool_calls": 4.64,
+      "tavily_searches": 92,
+      "mean_turns": 8.98,
+      "cost_usd_total": 0.6717,
+      "prompt_tokens_total": 4291842,
+      "completion_tokens_total": 185972,
+      "missions": {
+        "continuous_tracking:ok": 29,
+        "no_op:ok": 6,
+        "hold_abstain:ok": 2,
+        "news_to_artifact:ok": 4
+      },
+      "accuracy_by_claim_type": {
+        "가격·금액": {
+          "numerator": 3,
+          "denominator": 10,
+          "value": 0.3
+        },
+        "날짜·시각·시간대": {
+          "numerator": 2,
+          "denominator": 11,
+          "value": 0.181818
+        },
+        "비율·배수·차이 계산": {
+          "numerator": 1,
+          "denominator": 13,
+          "value": 0.076923
+        },
+        "수량·측정값·단위": {
+          "numerator": 1,
+          "denominator": 8,
+          "value": 0.125
+        },
+        "제품 사양": {
+          "numerator": 2,
+          "denominator": 4,
+          "value": 0.5
+        },
+        "조건·상태": {
+          "numerator": 1,
+          "denominator": 4,
+          "value": 0.25
+        }
+      },
+      "confusion": {
+        "supported->not_enough_evidence": 25,
+        "refuted->supported": 2,
+        "refuted->None": 2,
+        "supported->None": 1,
+        "refuted->not_enough_evidence": 9,
+        "not_enough_evidence->not_enough_evidence": 6,
+        "supported->supported": 3,
+        "supported->refuted": 1,
+        "refuted->refuted": 1
+      }
+    },
+    {
+      "arm": "C2P",
+      "episodes": 50,
+      "execution_status": {
+        "ok": 50
+      },
+      "accuracy": {
+        "numerator": 30,
+        "denominator": 50,
+        "value": 0.6
+      },
+      "macro_f1": {
+        "macro_f1": 0.532601,
+        "per_class": {
+          "supported": {
+            "precision": 0.909091,
+            "recall": 0.666667,
+            "f1": 0.769231,
+            "support": 30
+          },
+          "refuted": {
+            "precision": 0.428571,
+            "recall": 0.428571,
+            "f1": 0.428571,
+            "support": 14
+          },
+          "not_enough_evidence": {
+            "precision": 0.285714,
+            "recall": 0.666667,
+            "f1": 0.4,
+            "support": 6
+          }
+        },
+        "graded": 50,
+        "labels_included": [
+          "supported",
+          "refuted",
+          "not_enough_evidence"
+        ]
+      },
+      "coverage": {
+        "numerator": 50,
+        "denominator": 50,
+        "value": 1.0
+      },
+      "abstain_rate": {
+        "numerator": 0,
+        "denominator": 50,
+        "value": 0.0
+      },
+      "recall_supported": {
+        "numerator": 20,
+        "denominator": 30,
+        "value": 0.666667
+      },
+      "recall_refuted": {
+        "numerator": 6,
+        "denominator": 14,
+        "value": 0.428571
+      },
+      "recall_nee": {
+        "numerator": 4,
+        "denominator": 6,
+        "value": 0.666667
+      },
+      "refuted_altered": {
+        "numerator": 3,
+        "denominator": 8,
+        "value": 0.375
+      },
+      "refuted_real": {
+        "numerator": 3,
+        "denominator": 6,
+        "value": 0.5
+      },
+      "grounded_auto": {
+        "numerator": 4,
+        "denominator": 50,
+        "value": 0.08
+      },
+      "cites_reference": 0,
+      "correct_with_independent_source": {
+        "numerator": 22,
+        "denominator": 50,
+        "value": 0.44
+      },
+      "episodes_citing_only_own_post": 8,
+      "episodes_with_unread_citations": 26,
+      "verdicts": {
+        "supported": 22,
+        "refuted": 14,
+        "not_enough_evidence": 14
+      },
+      "mean_tool_calls": 2.3,
+      "tavily_searches": 70,
+      "mean_turns": 3.32,
+      "cost_usd_total": 0.0624,
+      "prompt_tokens_total": 386030,
+      "completion_tokens_total": 29742,
+      "missions": {},
+      "accuracy_by_claim_type": {
+        "가격·금액": {
+          "numerator": 7,
+          "denominator": 10,
+          "value": 0.7
+        },
+        "날짜·시각·시간대": {
+          "numerator": 6,
+          "denominator": 11,
+          "value": 0.545455
+        },
+        "비율·배수·차이 계산": {
+          "numerator": 9,
+          "denominator": 13,
+          "value": 0.692308
+        },
+        "수량·측정값·단위": {
+          "numerator": 3,
+          "denominator": 8,
+          "value": 0.375
+        },
+        "제품 사양": {
+          "numerator": 3,
+          "denominator": 4,
+          "value": 0.75
+        },
+        "조건·상태": {
+          "numerator": 2,
+          "denominator": 4,
+          "value": 0.5
+        }
+      },
+      "confusion": {
+        "supported->supported": 20,
+        "supported->refuted": 6,
+        "refuted->not_enough_evidence": 6,
+        "refuted->refuted": 6,
+        "supported->not_enough_evidence": 4,
+        "not_enough_evidence->not_enough_evidence": 4,
+        "refuted->supported": 2,
+        "not_enough_evidence->refuted": 2
+      }
+    }
+  ],
+  "transitions": {
+    "C2P->C2W": {
+      "basis": "v",
+      "pairs": 47,
+      "claims_in_both_arms": 50,
+      "unpaired_dropped": 3,
+      "recovery": {
+        "numerator": 2,
+        "denominator": 19,
+        "value": 0.105263
+      },
+      "harm": {
+        "numerator": 20,
+        "denominator": 28,
+        "value": 0.714286
+      },
+      "net_accuracy_change": -0.382979,
+      "recovered_claim_ids": [
+        "FC017",
+        "FC026"
+      ],
+      "harmed_claim_ids": [
+        "FC001",
+        "FC020",
+        "FC028",
+        "FC031",
+        "FC048",
+        "FC007",
+        "FC014",
+        "FC019",
+        "FC024",
+        "FC034",
+        "FC045",
+        "FC004",
+        "FC006",
+        "FC011",
+        "FC021",
+        "FC046",
+        "FC008",
+        "FC013",
+        "FC044",
+        "FC049"
+      ],
+      "extra_cost_usd": 0.0,
+      "cost_per_recovery": 0.0
+    }
+  }
+}

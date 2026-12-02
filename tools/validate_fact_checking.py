@@ -8,6 +8,12 @@ ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / "docs/research/fact_checking"
 
 
+def heading_slugs(text):
+    """Anchors GitHub makes from Markdown headings."""
+    heads = re.findall(r"^#{1,6} +(.+?)\s*$", text, re.M)
+    return {re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in heads}
+
+
 def validate():
     data = json.loads((DOC / "papers.json").read_text(encoding="utf-8"))
     papers = data["papers"]
@@ -49,9 +55,10 @@ def validate():
             dest = (file.parent / unquote(parsed.path)).resolve() if parsed.path else file
             assert dest.is_relative_to(ROOT) and dest.exists(), (file, target)
             if parsed.fragment:
-                # All local fragment links in this packet use explicit FC anchors.
+                # Explicit anchors, or GitHub's automatic heading anchors.
                 content = dest.read_text(encoding="utf-8")
-                assert f'id="{unquote(parsed.fragment)}"' in content, (file, target)
+                fragment = unquote(parsed.fragment)
+                assert f'id="{fragment}"' in content or fragment in heading_slugs(content), (file, target)
             links += 1
     evaluation = (DOC / "evaluation.md").read_text(encoding="utf-8")
     bins = re.findall(r"^\| (?:직접 문장|복수 근거|게시일|수치|범위).*\| (\d+) \| (\d+) \| (\d+) \| (\d+) \|$", evaluation, re.M)

@@ -1,0 +1,235 @@
+{
+  "exp_id": "exp-024-real-claims",
+  "scored_at": "2026-11-30T05:23:54+00:00",
+  "data_version": "real-claims-2026-11-30",
+  "gold_distribution": {
+    "supported": 25,
+    "not_enough_evidence": 4
+  },
+  "always_supported_accuracy": 0.8621,
+  "notes": {
+    "accuracy": "분모는 시도한 에피소드 전체다. 실행 실패와 보류는 오답으로 센다.",
+    "grounded_auto": "자동 근사치. 지지·반박은 판정이 맞고 인용 근거에 참조 근거(코퍼스 문서 또는 같은 URL)가 있어야 하고, 근거 부족은 판정만 본다. 시점·범위(T)는 사람이 채점해야 한다.",
+    "refuted_altered": "변형 주장 8개(재가공 게시물)와 실제 반박 사례 6개를 나눈 정확도."
+  },
+  "table": [
+    {
+      "arm": "C2W",
+      "episodes": 29,
+      "execution_status": {
+        "ok": 29
+      },
+      "accuracy": {
+        "numerator": 27,
+        "denominator": 29,
+        "value": 0.931034
+      },
+      "macro_f1": {
+        "macro_f1": 0.814102,
+        "per_class": {
+          "supported": {
+            "precision": 0.925926,
+            "recall": 1.0,
+            "f1": 0.961538,
+            "support": 25
+          },
+          "not_enough_evidence": {
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.666667,
+            "support": 4
+          }
+        },
+        "graded": 29,
+        "labels_included": [
+          "supported",
+          "not_enough_evidence"
+        ]
+      },
+      "coverage": {
+        "numerator": 29,
+        "denominator": 29,
+        "value": 1.0
+      },
+      "abstain_rate": {
+        "numerator": 0,
+        "denominator": 29,
+        "value": 0.0
+      },
+      "recall_supported": {
+        "numerator": 25,
+        "denominator": 25,
+        "value": 1.0
+      },
+      "recall_refuted": null,
+      "recall_nee": {
+        "numerator": 2,
+        "denominator": 4,
+        "value": 0.5
+      },
+      "refuted_altered": null,
+      "refuted_real": null,
+      "grounded_auto": {
+        "numerator": 2,
+        "denominator": 29,
+        "value": 0.069
+      },
+      "cites_reference": 0,
+      "correct_with_independent_source": {
+        "numerator": 27,
+        "denominator": 29,
+        "value": 0.931
+      },
+      "episodes_citing_only_own_post": 0,
+      "episodes_with_unread_citations": 0,
+      "verdicts": {
+        "supported": 27,
+        "not_enough_evidence": 2
+      },
+      "mean_tool_calls": 12.24,
+      "tavily_searches": 193,
+      "mean_turns": 13.38,
+      "cost_usd_total": 1.8131,
+      "prompt_tokens_total": 5775476,
+      "completion_tokens_total": 67055,
+      "missions": {
+        "news_to_artifact:ok": 13,
+        "event_manager:invalid_input": 5,
+        "news_to_artifact:invalid_input": 6,
+        "continuous_tracking:ok": 2,
+        "event_manager:ok": 3
+      },
+      "accuracy_by_claim_type": {
+        "가격·금액": null,
+        "날짜·시각·시간대": null,
+        "비율·배수·차이 계산": null,
+        "수량·측정값·단위": null,
+        "제품 사양": null,
+        "조건·상태": null
+      },
+      "confusion": {
+        "supported->supported": 25,
+        "not_enough_evidence->supported": 2,
+        "not_enough_evidence->not_enough_evidence": 2
+      }
+    },
+    {
+      "arm": "C2P",
+      "episodes": 29,
+      "execution_status": {
+        "ok": 29
+      },
+      "accuracy": {
+        "numerator": 25,
+        "denominator": 29,
+        "value": 0.862069
+      },
+      "macro_f1": {
+        "macro_f1": 0.462963,
+        "per_class": {
+          "supported": {
+            "precision": 0.862069,
+            "recall": 1.0,
+            "f1": 0.925926,
+            "support": 25
+          },
+          "not_enough_evidence": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 4
+          }
+        },
+        "graded": 29,
+        "labels_included": [
+          "supported",
+          "not_enough_evidence"
+        ]
+      },
+      "coverage": {
+        "numerator": 29,
+        "denominator": 29,
+        "value": 1.0
+      },
+      "abstain_rate": {
+        "numerator": 0,
+        "denominator": 29,
+        "value": 0.0
+      },
+      "recall_supported": {
+        "numerator": 25,
+        "denominator": 25,
+        "value": 1.0
+      },
+      "recall_refuted": null,
+      "recall_nee": {
+        "numerator": 0,
+        "denominator": 4,
+        "value": 0.0
+      },
+      "refuted_altered": null,
+      "refuted_real": null,
+      "grounded_auto": {
+        "numerator": 0,
+        "denominator": 29,
+        "value": 0.0
+      },
+      "cites_reference": 0,
+      "correct_with_independent_source": {
+        "numerator": 25,
+        "denominator": 29,
+        "value": 0.8621
+      },
+      "episodes_citing_only_own_post": 0,
+      "episodes_with_unread_citations": 16,
+      "verdicts": {
+        "supported": 29
+      },
+      "mean_tool_calls": 7.07,
+      "tavily_searches": 115,
+      "mean_turns": 8.93,
+      "cost_usd_total": 0.4713,
+      "prompt_tokens_total": 1423381,
+      "completion_tokens_total": 36882,
+      "missions": {},
+      "accuracy_by_claim_type": {
+        "가격·금액": null,
+        "날짜·시각·시간대": null,
+        "비율·배수·차이 계산": null,
+        "수량·측정값·단위": null,
+        "제품 사양": null,
+        "조건·상태": null
+      },
+      "confusion": {
+        "supported->supported": 25,
+        "not_enough_evidence->supported": 4
+      }
+    }
+  ],
+  "transitions": {
+    "C2P->C2W": {
+      "basis": "v",
+      "pairs": 29,
+      "claims_in_both_arms": 29,
+      "unpaired_dropped": 0,
+      "recovery": {
+        "numerator": 2,
+        "denominator": 4,
+        "value": 0.5
+      },
+      "harm": {
+        "numerator": 0,
+        "denominator": 25,
+        "value": 0.0
+      },
+      "net_accuracy_change": 0.068966,
+      "recovered_claim_ids": [
+        "RW19",
+        "RW10"
+      ],
+      "harmed_claim_ids": [],
+      "extra_cost_usd": 0.0,
+      "cost_per_recovery": 0.0
+    }
+  }
+}
